@@ -16,6 +16,7 @@ import com.reelcounter.core.network.SupabaseConfig
 import com.reelcounter.core.network.activity.ActivityRemoteDataSource
 import com.reelcounter.core.network.activity.NetworkDailySummary
 import com.reelcounter.core.testing.FakeAuthRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.time.LocalDate
 import java.time.ZoneId
@@ -85,6 +86,34 @@ class ActivitySyncerTest {
         // Duration-only rows send explicit nulls, so an old estimate on the server is cleared.
         assertNull(uploaded.first { it.platformId == "youtube" }.estimatedReels)
         assertTrue(store.dirtyRows(10).isEmpty())
+    }
+
+    @Test
+    fun `last sync time is set only by a successful sync`() = runTest {
+        val time = FakeTimeSource(5_000, ZoneId.of("UTC"))
+        val timed = ActivitySyncer(
+            config = SupabaseConfig("https://project.supabase.co", "sb_publishable_x"),
+            authRepository = auth,
+            trackingPreferences = consent,
+            syncPreferences = sync,
+            store = store,
+            remote = remote,
+            time = time,
+        )
+        assertNull(timed.lastSyncMs.first())
+
+        dirtyRow("tiktok")
+        remote.failure = RemoteException(RemoteException.Kind.Network)
+        assertEquals(SyncResult.RetryLater, timed.syncNow())
+        assertNull(timed.lastSyncMs.first(), "a failed sync doesn't count")
+
+        remote.failure = null
+        assertEquals(SyncResult.Synced, timed.syncNow())
+        assertEquals(5_000L, timed.lastSyncMs.first())
+
+        time.nowMs = 9_000
+        assertEquals(SyncResult.Synced, timed.syncNow(), "nothing dirty still counts as in sync")
+        assertEquals(9_000L, timed.lastSyncMs.first())
     }
 
     @Test
