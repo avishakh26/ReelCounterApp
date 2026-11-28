@@ -3,7 +3,6 @@ package com.reelcounter.feature.friends.detail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import com.reelcounter.core.domain.Outcome
 import com.reelcounter.core.domain.social.ConnectionsState
 import com.reelcounter.core.domain.social.FriendActivityRepository
@@ -67,7 +66,11 @@ class FriendDetailViewModel @Inject constructor(
     currentDateProvider: CurrentDateProvider,
 ) : ViewModel() {
 
-    private val userId = savedStateHandle.toRoute<FriendDetailRoute>().userId
+    // Navigation stores FriendDetailRoute's fields in the handle under their names. Read directly
+    // (rather than toRoute(), which needs android.os.Bundle) so the view model runs in unit tests.
+    private val userId: String = requireNotNull(savedStateHandle.get<String>(FriendDetailRoute::userId.name)) {
+        "FriendDetailRoute.userId is missing"
+    }
     private val days = MutableStateFlow<Pair<LocalDate, List<DailyPlatformActivity>>?>(null)
     private val reload = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var currentDay: LocalDate? = null

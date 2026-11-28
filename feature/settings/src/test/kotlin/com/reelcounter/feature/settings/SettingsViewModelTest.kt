@@ -26,7 +26,8 @@ class SettingsViewModelTest {
     private val user = UserProfile(id = "user-1", username = "sam_r", displayName = "Sam", bio = null, avatarUrl = null)
     private val auth = FakeAuthRepository(AuthState.SignedIn(userId = "user-1", email = "sam@example.com"))
     private val profiles = FakeProfileRepository(ProfileState.Loaded(user))
-    private val viewModel = SettingsViewModel(profiles, auth)
+    // Lazy: viewModelScope must be created after MainDispatcherRule has installed the test dispatcher.
+    private val viewModel by lazy { SettingsViewModel(profiles, auth) }
 
     @Test
     fun `shows the loaded profile and nothing while none is loaded`() = runTest {
