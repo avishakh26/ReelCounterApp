@@ -5,6 +5,7 @@ import com.reelcounter.core.domain.auth.AuthError
 import com.reelcounter.core.domain.auth.AuthRepository
 import com.reelcounter.core.domain.auth.AuthState
 import com.reelcounter.core.domain.auth.SignUpResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -18,6 +19,9 @@ class FakeAuthRepository(initialState: AuthState = AuthState.SignedOut) : AuthRe
     var signUpResult: Outcome<SignUpResult, AuthError> = Outcome.Success(SignUpResult.VerificationRequired)
 
     val calls = mutableListOf<String>()
+
+    /** When set, operations wait for it, so tests can see the in-flight state. */
+    var gate: CompletableDeferred<Unit>? = null
 
     override suspend fun signUp(email: String, password: String): Outcome<SignUpResult, AuthError> {
         calls += "signUp:$email"
@@ -47,8 +51,9 @@ class FakeAuthRepository(initialState: AuthState = AuthState.SignedOut) : AuthRe
         return outcome
     }
 
-    private fun record(call: String): Outcome<Unit, AuthError> {
+    private suspend fun record(call: String): Outcome<Unit, AuthError> {
         calls += call
+        gate?.await()
         return result
     }
 }

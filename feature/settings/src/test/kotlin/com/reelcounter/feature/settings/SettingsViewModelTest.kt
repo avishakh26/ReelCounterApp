@@ -8,6 +8,7 @@ import com.reelcounter.core.model.UserProfile
 import com.reelcounter.core.testing.FakeAuthRepository
 import com.reelcounter.core.testing.FakeProfileRepository
 import com.reelcounter.core.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -63,5 +64,27 @@ class SettingsViewModelTest {
 
         viewModel.dismissDeletionError()
         assertEquals(AccountDeletion.Idle, viewModel.deletion.value)
+    }
+
+    @Test
+    fun `deletion shows progress and a second tap is ignored`() {
+        val gate = CompletableDeferred<Unit>()
+        auth.gate = gate
+        viewModel.deleteAccount()
+        assertEquals(AccountDeletion.Deleting, viewModel.deletion.value)
+
+        viewModel.deleteAccount()
+        assertEquals(listOf("deleteAccount"), auth.calls, "only one request goes out")
+
+        gate.complete(Unit)
+        assertEquals(AccountDeletion.Idle, viewModel.deletion.value)
+    }
+
+    @Test
+    fun `dismissing without an error changes nothing`() {
+        auth.gate = CompletableDeferred()
+        viewModel.deleteAccount()
+        viewModel.dismissDeletionError()
+        assertEquals(AccountDeletion.Deleting, viewModel.deletion.value)
     }
 }
