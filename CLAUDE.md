@@ -22,6 +22,7 @@ lets friends compare. Backend: Supabase (Postgres + RLS, Auth, Realtime).
   navigation between them is wired in `app/.../navigation/ReelCounterNavHost.kt`.
 - Package `com.reelcounter.app`; debug builds add `.debug`.
 
+
 ## 2. The user
 
 - Builds this app and tests it themselves; not deeply familiar with Android tooling, so give
