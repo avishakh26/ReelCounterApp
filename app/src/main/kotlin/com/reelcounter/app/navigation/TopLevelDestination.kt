@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.reelcounter.app.R
 import com.reelcounter.core.designsystem.icon.RcIcons
+import com.reelcounter.feature.feed.navigation.FeedRoute
 import com.reelcounter.feature.friends.navigation.FriendsGraph
 import com.reelcounter.feature.insights.navigation.InsightsRoute
 import com.reelcounter.feature.settings.navigation.SettingsGraph
@@ -20,6 +21,12 @@ enum class TopLevelDestination(
     @param:StringRes val labelRes: Int,
     val baseRoute: KClass<*>,
 ) {
+    FEED(
+        selectedIcon = RcIcons.Feed,
+        unselectedIcon = RcIcons.FeedOutlined,
+        labelRes = R.string.nav_feed,
+        baseRoute = FeedRoute::class,
+    ),
     TODAY(
         selectedIcon = RcIcons.Today,
         unselectedIcon = RcIcons.TodayOutlined,

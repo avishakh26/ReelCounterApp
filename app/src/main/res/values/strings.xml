@@ -3,6 +3,7 @@
     <string name="app_name" translatable="false">ReelCounter</string>
 
     <string name="create_post">Create a post</string>
+    <string name="nav_feed">Feed</string>
     <string name="nav_today">Today</string>
     <string name="nav_insights">Insights</string>
     <string name="nav_friends">Friends</string>

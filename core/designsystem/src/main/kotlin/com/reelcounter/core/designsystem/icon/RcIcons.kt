@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.DynamicFeed
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
@@ -63,6 +65,8 @@ object RcIcons {
     // Navigation: filled when selected, outlined otherwise.
     val Today: ImageVector = Icons.Rounded.Home
     val TodayOutlined: ImageVector = Icons.Outlined.Home
+    val Feed: ImageVector = Icons.Rounded.DynamicFeed
+    val FeedOutlined: ImageVector = Icons.Outlined.DynamicFeed
     val Insights: ImageVector = Icons.Rounded.BarChart
     val InsightsOutlined: ImageVector = Icons.Outlined.BarChart
     val Friends: ImageVector = Icons.Rounded.Group

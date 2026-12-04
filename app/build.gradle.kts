@@ -69,6 +69,7 @@ dependencies {
     implementation(projects.core.work)
     implementation(projects.feature.auth)
     implementation(projects.feature.create)
+    implementation(projects.feature.feed)
     implementation(projects.feature.post)
     implementation(projects.feature.friends)
     implementation(projects.feature.insights)

@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import com.reelcounter.app.ui.ReelCounterAppState
 import com.reelcounter.feature.create.navigation.createPostScreen
+import com.reelcounter.feature.feed.navigation.FeedRoute
+import com.reelcounter.feature.feed.navigation.feedScreen
 import com.reelcounter.feature.friends.navigation.friendsGraph
 import com.reelcounter.feature.post.navigation.navigateToPostDetail
 import com.reelcounter.feature.post.navigation.postDetailScreen
@@ -18,7 +20,6 @@ import com.reelcounter.feature.profile.navigation.editProfileScreen
 import com.reelcounter.feature.profile.navigation.navigateToEditProfile
 import com.reelcounter.feature.settings.navigation.navigateToHowWeCount
 import com.reelcounter.feature.settings.navigation.settingsGraph
-import com.reelcounter.feature.today.navigation.TodayGraph
 import com.reelcounter.feature.today.navigation.todayGraph
 import com.reelcounter.feature.tracking.navigation.navigateToTrackingSettings
 import com.reelcounter.feature.tracking.navigation.navigateToTrackingSetup
@@ -38,9 +39,13 @@ fun ReelCounterNavHost(
     val back: () -> Unit = { navController.popBackStack() }
     NavHost(
         navController = navController,
-        startDestination = TodayGraph,
+        startDestination = FeedRoute,
         modifier = modifier,
     ) {
+        feedScreen(
+            onOpenPost = navController::navigateToPostDetail,
+            onFindPeople = { appState.navigateToTopLevelDestination(TopLevelDestination.FRIENDS) },
+        )
         todayGraph(
             onSetUpTracking = { navController.navigateToTrackingSetup() },
             onOpenInsights = { appState.navigateToTopLevelDestination(TopLevelDestination.INSIGHTS) },

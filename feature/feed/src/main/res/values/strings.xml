@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_feed_title">Feed</string>
+    <string name="feature_feed_empty_title">Your feed is empty</string>
+    <string name="feature_feed_empty_message">Follow people to see their posts here, or share your first post with the + button.</string>
+    <string name="feature_feed_find_people">Find people</string>
+    <string name="feature_feed_error_title">Couldn\'t load your feed</string>
+    <string name="feature_feed_error_network">You\'re offline. Check your connection and try again.</string>
+    <string name="feature_feed_error_server_outdated">The feed needs the latest database update on the server.</string>
+    <string name="feature_feed_error_unknown">Something went wrong. Try again.</string>
+    <string name="feature_feed_refresh_failed">Couldn\'t refresh. Showing what we had.</string>
+    <string name="feature_feed_action_failed">That didn\'t go through. Try again.</string>
+    <string name="feature_feed_action_offline">You\'re offline. Check your connection and try again.</string>
+    <string name="feature_feed_action_rate_limited">You\'re doing that too fast. Try again in a moment.</string>
+    <string name="feature_feed_action_unavailable">That post is no longer available.</string>
+    <string name="feature_feed_add_comment">Add a comment</string>
+    <string name="feature_feed_video">Video</string>
+    <string name="feature_feed_time_now">Just now</string>
+    <string name="feature_feed_time_minutes">%1$d min ago</string>
+    <string name="feature_feed_time_hours">%1$d h ago</string>
+    <string name="feature_feed_time_days">%1$d d ago</string>
+    <string name="feature_feed_time_weeks">%1$d w ago</string>
+    <plurals name="feature_feed_view_comments">
+        <item quantity="one">View 1 comment</item>
+        <item quantity="other">View all %1$d comments</item>
+    </plurals>
+</resources>
