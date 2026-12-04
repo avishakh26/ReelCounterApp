@@ -970,6 +970,71 @@ report(!(await feedFor(FM)).some((r) => r.id === F6), 'blocking someone removes 
 await as(FP, () => db.query(`select public.remove_follower($1)`, [FM]));
 report(!(await feedFor(FM)).some((r) => r.id === F3), 'being removed as a follower closes a private account again');
 await expectError('anon cannot read the feed', null, `select * from public.home_feed()`, [], '42501');
+
+// ── Profile overview and grid ─────────────────────────────────────────
+console.log('\nprofile pages');
+const pu = (n) => `00000000-0000-4000-8000-00000f0160${String(n).padStart(2, '0')}`;
+const PM = pu(1), PA = pu(2), PP = pu(3), PB = pu(4), PN = pu(5);
+for (const [id, n] of [[PM, 'pm'], [PA, 'pa'], [PP, 'pp'], [PB, 'pb'], [PN, 'pn']]) {
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@prof.example.com`]);
+  await db.query(`update public.profiles set username = $2, display_name = $2, bio = 'bio ' || $2 where id = $1`, [id, `p_${n}`]);
+}
+await db.query(`update public.user_privacy_settings set account_private = true where user_id = $1`, [PP]);
+await as(PM, () => db.query(`select public.follow_user($1)`, [PA]));
+await as(PB, () => db.query(`select public.block_user($1)`, [PM]));
+const ppost = (id, author, mins, likes = 0) => db.query(
+  `insert into public.posts (id, author_id, kind, caption, like_count, created_at) values ($1, $2, 'photo', '', $3, now() - ($4 || ' minutes')::interval)`,
+  [id, author, likes, String(mins)]);
+const PX = (n) => `00000000-0000-4000-8000-00000f0161${String(n).padStart(2, '0')}`;
+await ppost(PX(1), PA, 30, 3);
+await ppost(PX(2), PA, 20, 4);
+await ppost(PX(3), PA, 10, 0);
+await ppost(PX(4), PP, 5, 9);
+await db.query(`insert into public.post_media (post_id, position, media_type, storage_path, width, height, size_bytes) values
+  ('${PX(3)}', 1, 'image', 'two.jpg', 10, 20, 5), ('${PX(3)}', 0, 'image', 'one.jpg', 10, 20, 5)`);
+const overview = async (user, target) => rpc(user, `select * from public.profile_overview($1)`, [target]);
+const grid = async (user, target, ...args) => rpc(user, `select * from public.profile_posts(${[target, ...args].map((_, i) => `$${i + 1}`).join(', ')})`, [target, ...args]);
+{
+  const [o] = await overview(PM, PA);
+  report(o.username === 'p_pa' && o.bio === 'bio p_pa', 'overview carries the card');
+  report(o.follower_count === 1 && o.following_count === 0, 'overview carries follower and following counts');
+  report(o.post_count === 3 && Number(o.total_likes) === 7, 'a public account shows its post count and total likes');
+  report(o.is_private === false && o.can_view_content === true, 'a public account is viewable');
+  const [self] = await overview(PM, PM);
+  report(self.post_count === 0 && Number(self.total_likes) === 0 && self.can_view_content === true, 'my own profile has zero posts, not null');
+}
+{
+  const [o] = await overview(PM, PP);
+  report(o.is_private === true && o.can_view_content === false, 'a private account is flagged and closed to non-followers');
+  report(o.post_count === null && o.total_likes === null, 'a private account hides its counts from non-followers');
+  report(o.username === 'p_pp', 'a private account still shows its card');
+  report((await grid(PM, PP)).length === 0, 'a private account shows no posts to non-followers');
+}
+report((await overview(PM, PB)).length === 0, 'someone who blocked me has no profile for me');
+report((await overview(PB, PM)).length === 0, 'someone I blocked has no profile for me');
+report((await overview(PM, '00000000-0000-4000-8000-00000f016099')).length === 0, 'a missing account has no profile');
+report((await overview(PM, PN)).length === 1, 'an account is found even with no posts');
+await as(PM, () => db.query(`select public.follow_user($1)`, [PP]));
+await as(PP, () => db.query(`select public.respond_follow_request($1, true)`, [PM]));
+{
+  const [o] = await overview(PM, PP);
+  report(o.can_view_content === true && o.post_count === 1, "an accepted follower sees a private account's count");
+  report((await grid(PM, PP)).length === 1, 'an accepted follower sees its posts');
+}
+{
+  const rows = await grid(PM, PA);
+  report(rows.map((r) => r.id).join() === [PX(3), PX(2), PX(1)].join(), 'grid is newest first');
+  const withMedia = rows.find((r) => r.id === PX(3));
+  report(withMedia.media_count === 2 && withMedia.media_path === 'one.jpg' && withMedia.media_type === 'image', 'grid tile uses the first media file and counts them');
+  const bare = rows.find((r) => r.id === PX(1));
+  report(bare.media_path === null && bare.media_count === 0, 'a post without media still has a tile row');
+  const first = await grid(PM, PA, 2);
+  const second = await grid(PM, PA, 2, first[1].created_at, first[1].id);
+  report(first.length === 2 && second.length === 1 && second[0].id === PX(1), 'grid pages by keyset without gaps');
+  report((await grid(PM, PA, 1000)).length === 3, 'a huge page size is capped, not an error');
+}
+await expectError('anon cannot read a profile', null, `select * from public.profile_overview($1)`, [PA], '42501');
+await expectError('anon cannot read a grid', null, `select * from public.profile_posts($1)`, [PA], '42501');
 console.log(`\n${passes} passed, ${failures} failed`);
 await db.close();
 process.exit(failures === 0 ? 0 : 1);
