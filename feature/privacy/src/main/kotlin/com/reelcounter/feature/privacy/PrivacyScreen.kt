@@ -57,6 +57,7 @@ internal fun PrivacyScreen(
             onShareOnlineStatusChange = viewModel::setShareOnlineStatus,
             onDiscoverableChange = viewModel::setDiscoverable,
             onAcceptRequestsChange = viewModel::setAcceptFriendRequests,
+            onAccountPrivateChange = viewModel::setAccountPrivate,
             onUnblock = viewModel::unblock,
             onRetry = viewModel::retry,
             onErrorShown = viewModel::onErrorShown,
@@ -70,6 +71,7 @@ internal class PrivacyActions(
     val onShareOnlineStatusChange: (Boolean) -> Unit = {},
     val onDiscoverableChange: (Boolean) -> Unit = {},
     val onAcceptRequestsChange: (Boolean) -> Unit = {},
+    val onAccountPrivateChange: (Boolean) -> Unit = {},
     val onUnblock: (String) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onErrorShown: () -> Unit = {},
@@ -135,7 +137,7 @@ internal fun PrivacyScreen(uiState: PrivacyUiState, actions: PrivacyActions) {
                     title = stringResource(R.string.feature_privacy_social_heading),
                     modifier = Modifier.padding(top = Spacing.sm),
                 )
-                SocialCard(settings, actions)
+                SocialCard(settings, uiState.accountPrivate, actions)
 
                 RcSectionHeader(
                     title = stringResource(R.string.feature_privacy_blocked_heading),
@@ -178,8 +180,18 @@ private fun ActivityVisibilityCard(selected: Visibility, onSelect: (Visibility) 
 }
 
 @Composable
-private fun SocialCard(settings: PrivacySettings, actions: PrivacyActions) {
+private fun SocialCard(settings: PrivacySettings, accountPrivate: Boolean?, actions: PrivacyActions) {
     RcListCard(modifier = Modifier.fillMaxWidth()) {
+        if (accountPrivate != null) {
+            RcSwitchRow(
+                title = stringResource(R.string.feature_privacy_account_private),
+                summary = stringResource(R.string.feature_privacy_account_private_summary),
+                icon = RcIcons.Privacy,
+                checked = accountPrivate,
+                onCheckedChange = actions.onAccountPrivateChange,
+            )
+            RcDivider(startInset = 68.dp)
+        }
         RcSwitchRow(
             title = stringResource(R.string.feature_privacy_online),
             summary = stringResource(R.string.feature_privacy_online_summary),

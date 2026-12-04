@@ -19,6 +19,8 @@
     <string name="feature_privacy_online_summary">Friends can see when you have ReelCounter open. Nobody else can.</string>
     <string name="feature_privacy_discoverable">Let people find me</string>
     <string name="feature_privacy_discoverable_summary">Others can find you by searching your username. Your email is never searchable.</string>
+    <string name="feature_privacy_account_private">Private account</string>
+    <string name="feature_privacy_account_private_summary">New followers need your approval. Your posts, Reels and stories are visible only to people you accept.</string>
     <string name="feature_privacy_requests">Allow friend requests</string>
     <string name="feature_privacy_requests_summary">When off, nobody can send you a new request. Your current friends stay.</string>
 

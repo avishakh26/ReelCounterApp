@@ -3,6 +3,7 @@ package com.reelcounter.feature.privacy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reelcounter.core.domain.Outcome
+import com.reelcounter.core.domain.social.FollowRepository
 import com.reelcounter.core.domain.social.FriendsRepository
 import com.reelcounter.core.domain.social.PrivacyRepository
 import com.reelcounter.core.domain.social.PrivacyState
@@ -30,6 +31,8 @@ data class PrivacyUiState(
     val settings: PrivacyState = PrivacyState.Loading,
     val blocked: BlockedState = BlockedState.Loading,
     val unblockingIds: Set<String> = emptySet(),
+    /** Whether new followers need approval; null until it has loaded. */
+    val accountPrivate: Boolean? = null,
     /** A save or unblock that failed, shown once as a snackbar. */
     val error: SocialError? = null,
 )
@@ -38,6 +41,7 @@ data class PrivacyUiState(
 class PrivacyViewModel @Inject constructor(
     private val privacyRepository: PrivacyRepository,
     private val friendsRepository: FriendsRepository,
+    private val followRepository: FollowRepository,
 ) : ViewModel() {
 
     /** What the user just chose, shown until the server confirms or refuses it. */
@@ -46,20 +50,22 @@ class PrivacyViewModel @Inject constructor(
     private val blocked = MutableStateFlow<BlockedState>(BlockedState.Loading)
     private val unblocking = MutableStateFlow<Set<String>>(emptySet())
     private val error = MutableStateFlow<SocialError?>(null)
+    private val accountPrivate = MutableStateFlow<Boolean?>(null)
 
     val uiState: StateFlow<PrivacyUiState> = combine(
         privacyRepository.settings,
         pending,
         blocked,
         unblocking,
-        error,
-    ) { settings, pending, blocked, unblocking, error ->
+        combine(error, accountPrivate, ::Pair),
+    ) { settings, pending, blocked, unblocking, (error, accountPrivate) ->
         val shown = if (settings is PrivacyState.Loaded && pending != null) PrivacyState.Loaded(pending) else settings
-        PrivacyUiState(shown, blocked, unblocking, error)
+        PrivacyUiState(shown, blocked, unblocking, accountPrivate, error)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrivacyUiState())
 
     init {
         loadBlocked()
+        loadAccountPrivate()
     }
 
     fun setActivityVisibility(visibility: Visibility) = save { it.copy(activityVisibility = visibility) }
@@ -69,6 +75,20 @@ class PrivacyViewModel @Inject constructor(
     fun setDiscoverable(discoverable: Boolean) = save { it.copy(discoverable = discoverable) }
 
     fun setAcceptFriendRequests(accept: Boolean) = save { it.copy(acceptFriendRequests = accept) }
+
+    /** Private accounts approve each new follower; turning it off accepts everyone waiting. */
+    fun setAccountPrivate(private: Boolean) {
+        val previous = accountPrivate.value ?: return
+        if (previous == private) return
+        accountPrivate.value = private
+        viewModelScope.launch {
+            val result = followRepository.setAccountPrivate(private)
+            if (result is Outcome.Failure) {
+                accountPrivate.value = previous
+                error.value = result.error
+            }
+        }
+    }
 
     fun unblock(userId: String) {
         if (userId in unblocking.value) return
@@ -87,6 +107,7 @@ class PrivacyViewModel @Inject constructor(
     fun retry() {
         viewModelScope.launch { privacyRepository.refresh() }
         loadBlocked()
+        loadAccountPrivate()
     }
 
     fun onErrorShown() = error.update { null }
@@ -101,6 +122,12 @@ class PrivacyViewModel @Inject constructor(
             val result = privacyRepository.update(transform)
             if (result is Outcome.Failure) error.value = result.error
             if (--inFlight == 0) pending.value = null
+        }
+    }
+
+    private fun loadAccountPrivate() {
+        viewModelScope.launch {
+            (followRepository.isAccountPrivate() as? Outcome.Success)?.let { accountPrivate.value = it.value }
         }
     }
 

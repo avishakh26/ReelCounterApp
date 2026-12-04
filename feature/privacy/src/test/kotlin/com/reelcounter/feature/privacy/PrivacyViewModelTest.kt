@@ -6,6 +6,7 @@ import com.reelcounter.core.domain.social.SocialError
 import com.reelcounter.core.model.PrivacySettings
 import com.reelcounter.core.model.UserSummary
 import com.reelcounter.core.model.Visibility
+import com.reelcounter.core.testing.FakeFollowRepository
 import com.reelcounter.core.testing.FakeFriendsRepository
 import com.reelcounter.core.testing.FakePrivacyRepository
 import com.reelcounter.core.testing.MainDispatcherRule
@@ -28,10 +29,11 @@ class PrivacyViewModelTest {
 
     private val privacy = FakePrivacyRepository()
     private val friends = FakeFriendsRepository()
+    private val follows = FakeFollowRepository()
     private val spammer = UserSummary(id = "9", username = "spam.bot", displayName = null, avatarUrl = null)
 
     private fun TestScope.viewModel(): PrivacyViewModel {
-        val viewModel = PrivacyViewModel(privacy, friends)
+        val viewModel = PrivacyViewModel(privacy, friends, follows)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel
     }
