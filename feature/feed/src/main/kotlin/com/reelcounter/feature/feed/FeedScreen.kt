@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -73,6 +74,7 @@ import java.time.format.FormatStyle
 internal fun FeedScreen(
     onOpenPost: (String) -> Unit,
     onFindPeople: () -> Unit,
+    onOpenProfile: (String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
@@ -87,6 +89,7 @@ internal fun FeedScreen(
             onSave = viewModel::onSave,
             onOpenPost = onOpenPost,
             onFindPeople = onFindPeople,
+            onOpenProfile = onOpenProfile,
             onErrorShown = viewModel::dismissActionError,
         ),
         modifier = modifier,
@@ -100,6 +103,7 @@ internal class FeedActions(
     val onSave: (String) -> Unit = {},
     val onOpenPost: (String) -> Unit = {},
     val onFindPeople: () -> Unit = {},
+    val onOpenProfile: (String?) -> Unit = {},
     val onErrorShown: () -> Unit = {},
 )
 
@@ -121,7 +125,15 @@ internal fun FeedScreen(uiState: FeedUiState, actions: FeedActions, modifier: Mo
 
     Scaffold(modifier = modifier, snackbarHost = { SnackbarHost(snackbar) }, containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.padding(padding).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            RcScreenHeader(title = stringResource(R.string.feature_feed_title), modifier = Modifier.widthIn(max = Spacing.contentMaxWidth).padding(horizontal = Spacing.screen))
+            RcScreenHeader(
+                title = stringResource(R.string.feature_feed_title),
+                modifier = Modifier.widthIn(max = Spacing.contentMaxWidth).padding(horizontal = Spacing.screen),
+                trailing = {
+                    IconButton(onClick = { actions.onOpenProfile(null) }) {
+                        Icon(RcIcons.Profile, contentDescription = stringResource(R.string.feature_feed_my_profile))
+                    }
+                },
+            )
             val posts = uiState.posts
             when {
                 posts == null && uiState.error != null -> ErrorState(
@@ -169,6 +181,7 @@ private fun FeedList(posts: List<FeedPost>, uiState: FeedUiState, actions: FeedA
                 onLike = { actions.onLike(post.id) },
                 onSave = { actions.onSave(post.id) },
                 onOpen = { actions.onOpenPost(post.id) },
+                onOpenAuthor = { actions.onOpenProfile(post.author.id) },
                 modifier = Modifier.widthIn(max = Spacing.contentMaxWidth).fillMaxWidth(),
             )
         }
@@ -196,10 +209,10 @@ private fun FeedSkeleton() {
 }
 
 @Composable
-private fun PostCard(post: FeedPost, onLike: () -> Unit, onSave: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun PostCard(post: FeedPost, onLike: () -> Unit, onSave: () -> Unit, onOpen: () -> Unit, onOpenAuthor: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(vertical = Spacing.sm)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Spacing.screen, vertical = Spacing.sm),
+            Modifier.fillMaxWidth().clickable(onClick = onOpenAuthor).padding(horizontal = Spacing.screen, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {

@@ -40,4 +40,33 @@
     <string name="feature_profile_error_signed_out">You\'ve been signed out. Sign in again to save.</string>
     <string name="feature_profile_error_network">Can\'t reach ReelCounter. Check your connection and try again.</string>
     <string name="feature_profile_error_unknown">Something went wrong. Please try again.</string>
+    <string name="feature_profile_page_back">Back</string>
+    <string name="feature_profile_page_posts">Posts</string>
+    <string name="feature_profile_page_followers">Followers</string>
+    <string name="feature_profile_page_following">Following</string>
+    <plurals name="feature_profile_page_likes">
+        <item quantity="one">%1$s like</item>
+        <item quantity="other">%1$s likes</item>
+    </plurals>
+    <string name="feature_profile_page_hidden_count">–</string>
+    <string name="feature_profile_page_edit">Edit profile</string>
+    <string name="feature_profile_page_follow">Follow</string>
+    <string name="feature_profile_page_following_button">Following</string>
+    <string name="feature_profile_page_requested">Requested</string>
+    <string name="feature_profile_page_follow_back">Follow back</string>
+    <string name="feature_profile_page_private_title">This account is private</string>
+    <string name="feature_profile_page_private_message">Follow this account to see their posts.</string>
+    <string name="feature_profile_page_no_posts_title">No posts yet</string>
+    <string name="feature_profile_page_no_posts_self">Share your first photo or video with the + button.</string>
+    <string name="feature_profile_page_no_posts_other">When they share something, it will show up here.</string>
+    <string name="feature_profile_page_not_found_title">Profile not available</string>
+    <string name="feature_profile_page_not_found_message">This account doesn\'t exist or isn\'t available to you.</string>
+    <string name="feature_profile_page_error_title">Couldn\'t load this profile</string>
+    <string name="feature_profile_page_error_network">You\'re offline. Check your connection and try again.</string>
+    <string name="feature_profile_page_error_outdated">Profiles need the latest database update on the server.</string>
+    <string name="feature_profile_page_error_unknown">Something went wrong. Try again.</string>
+    <string name="feature_profile_page_action_failed">That didn\'t go through. Try again.</string>
+    <string name="feature_profile_page_video">Video</string>
+    <string name="feature_profile_page_several_photos">Several photos</string>
+    <string name="feature_profile_page_post_tile">Open post</string>
 </resources>

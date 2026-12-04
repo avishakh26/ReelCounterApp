@@ -10,7 +10,6 @@ import com.reelcounter.feature.feed.navigation.feedScreen
 import com.reelcounter.feature.friends.navigation.friendsGraph
 import com.reelcounter.feature.post.navigation.navigateToPostDetail
 import com.reelcounter.feature.post.navigation.postDetailScreen
-import com.reelcounter.feature.friends.navigation.navigateToFollowList
 import com.reelcounter.feature.friends.navigation.navigateToFollowRequests
 import com.reelcounter.feature.friends.navigation.navigateToFriendDetail
 import com.reelcounter.feature.insights.navigation.insightsScreen
@@ -18,6 +17,9 @@ import com.reelcounter.feature.privacy.navigation.navigateToPrivacy
 import com.reelcounter.feature.privacy.navigation.privacyScreen
 import com.reelcounter.feature.profile.navigation.editProfileScreen
 import com.reelcounter.feature.profile.navigation.navigateToEditProfile
+import com.reelcounter.feature.profile.navigation.navigateToProfilePage
+import com.reelcounter.feature.profile.navigation.profilePageScreen
+import com.reelcounter.feature.friends.navigation.navigateToFollowList
 import com.reelcounter.feature.settings.navigation.navigateToHowWeCount
 import com.reelcounter.feature.settings.navigation.settingsGraph
 import com.reelcounter.feature.today.navigation.todayGraph
@@ -45,6 +47,7 @@ fun ReelCounterNavHost(
         feedScreen(
             onOpenPost = navController::navigateToPostDetail,
             onFindPeople = { appState.navigateToTopLevelDestination(TopLevelDestination.FRIENDS) },
+            onOpenProfile = navController::navigateToProfilePage,
         )
         todayGraph(
             onSetUpTracking = { navController.navigateToTrackingSetup() },
@@ -57,6 +60,12 @@ fun ReelCounterNavHost(
         insightsScreen()
         createPostScreen(onClose = back, onViewPost = navController::navigateToPostDetail)
         postDetailScreen(onBack = back)
+        profilePageScreen(
+            onBack = back,
+            onEditProfile = { navController.navigateToEditProfile() },
+            onOpenPost = navController::navigateToPostDetail,
+            onOpenFollowList = { userId, following -> navController.navigateToFollowList(userId, following) },
+        )
         friendsGraph(
             onOpenPrivacy = { navController.navigateToPrivacy() },
             onOpenFriend = { navController.navigateToFriendDetail(it) },

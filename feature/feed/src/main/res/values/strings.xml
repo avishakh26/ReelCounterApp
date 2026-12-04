@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_feed_title">Feed</string>
+    <string name="feature_feed_my_profile">My profile</string>
     <string name="feature_feed_empty_title">Your feed is empty</string>
     <string name="feature_feed_empty_message">Follow people to see their posts here, or share your first post with the + button.</string>
     <string name="feature_feed_find_people">Find people</string>

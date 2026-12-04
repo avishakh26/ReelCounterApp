@@ -40,7 +40,10 @@ import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PauseCircle
@@ -126,6 +129,10 @@ object RcIcons {
     val Close: ImageVector = Icons.Rounded.Close
     val Photo: ImageVector = Icons.Rounded.Image
     val Video: ImageVector = Icons.Rounded.Videocam
+    val Lock: ImageVector = Icons.Rounded.Lock
+    val Profile: ImageVector = Icons.Rounded.AccountCircle
+    val Play: ImageVector = Icons.Rounded.PlayArrow
+    val Carousel: ImageVector = Icons.Rounded.Collections
     val ChevronBack: ImageVector = Icons.Rounded.ChevronLeft
 
     // Engagement

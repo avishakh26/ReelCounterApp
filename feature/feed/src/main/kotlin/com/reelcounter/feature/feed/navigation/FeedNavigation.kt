@@ -15,9 +15,14 @@ fun NavController.navigateToFeed(navOptions: NavOptions? = null) = navigate(rout
 /**
  * @param onOpenPost opens a post (comments, full view).
  * @param onFindPeople for an empty feed: the place to follow people.
+ * @param onOpenProfile an author's profile; null = the signed-in user's own.
  */
-fun NavGraphBuilder.feedScreen(onOpenPost: (postId: String) -> Unit, onFindPeople: () -> Unit) {
+fun NavGraphBuilder.feedScreen(
+    onOpenPost: (postId: String) -> Unit,
+    onFindPeople: () -> Unit,
+    onOpenProfile: (userId: String?) -> Unit,
+) {
     composable<FeedRoute> {
-        FeedScreen(onOpenPost = onOpenPost, onFindPeople = onFindPeople)
+        FeedScreen(onOpenPost = onOpenPost, onFindPeople = onFindPeople, onOpenProfile = onOpenProfile)
     }
 }
