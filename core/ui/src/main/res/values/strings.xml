@@ -8,6 +8,14 @@
     <string name="core_ui_state_offline_message">Reconnect to the internet to load this page.</string>
     <string name="core_ui_state_retry">Try again</string>
 
+    <!-- Post actions -->
+    <string name="core_ui_like">Like</string>
+    <string name="core_ui_unlike">Remove like</string>
+    <string name="core_ui_comment">Comments</string>
+    <string name="core_ui_share">Share</string>
+    <string name="core_ui_save">Save</string>
+    <string name="core_ui_unsave">Remove from saved</string>
+
     <!-- Durations. Short units, as in "1 h 12 min". -->
     <string name="core_ui_duration_hours_minutes">%1$d h %2$d min</string>
     <string name="core_ui_duration_hours">%1$d h</string>

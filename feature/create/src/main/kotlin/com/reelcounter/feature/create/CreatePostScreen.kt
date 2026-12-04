@@ -65,6 +65,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun CreatePostScreen(
     onClose: () -> Unit,
+    onViewPost: (postId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CreatePostViewModel = hiltViewModel(),
 ) {
@@ -73,6 +74,7 @@ internal fun CreatePostScreen(
         uiState = uiState,
         actions = CreatePostActions(
             onClose = onClose,
+            onViewPost = onViewPost,
             onKindSelected = viewModel::onKindSelected,
             onMediaPicked = viewModel::onMediaPicked,
             onRemove = viewModel::removeMedia,
@@ -89,6 +91,7 @@ internal fun CreatePostScreen(
 
 internal class CreatePostActions(
     val onClose: () -> Unit = {},
+    val onViewPost: (String) -> Unit = {},
     val onKindSelected: (PostKind) -> Unit = {},
     val onMediaPicked: (List<PickedMedia>) -> Unit = {},
     val onRemove: (Int) -> Unit = {},
@@ -131,7 +134,7 @@ internal fun CreatePostScreen(uiState: CreatePostUiState, actions: CreatePostAct
             val width = Modifier.widthIn(max = Spacing.formMaxWidth).fillMaxWidth()
             val publish = uiState.publish
             if (publish is PublishUi.Done) {
-                DoneCard(onDone = actions.onClose, modifier = width)
+                DoneCard(onDone = actions.onClose, onView = { actions.onViewPost(publish.postId) }, modifier = width)
                 return@Column
             }
             val enabled = !uiState.isWorking
@@ -374,7 +377,7 @@ private fun ProgressCard(state: PublishState, onCancel: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun DoneCard(onDone: () -> Unit, modifier: Modifier) {
+private fun DoneCard(onDone: () -> Unit, onView: () -> Unit, modifier: Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         RcBanner(
             title = stringResource(R.string.feature_create_done_title),
@@ -382,7 +385,8 @@ private fun DoneCard(onDone: () -> Unit, modifier: Modifier) {
             icon = RcIcons.Success,
             tone = RcTone.Positive,
         )
-        RcButton(text = stringResource(R.string.feature_create_done), onClick = onDone, modifier = Modifier.fillMaxWidth())
+        RcButton(text = stringResource(R.string.feature_create_view_post), onClick = onView, modifier = Modifier.fillMaxWidth())
+        RcTonalButton(text = stringResource(R.string.feature_create_done), onClick = onDone, modifier = Modifier.fillMaxWidth())
     }
 }
 

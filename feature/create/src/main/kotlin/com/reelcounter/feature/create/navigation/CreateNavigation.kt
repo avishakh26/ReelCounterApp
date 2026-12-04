@@ -11,8 +11,8 @@ data object CreatePostRoute
 
 fun NavController.navigateToCreatePost() = navigate(route = CreatePostRoute)
 
-fun NavGraphBuilder.createPostScreen(onClose: () -> Unit) {
+fun NavGraphBuilder.createPostScreen(onClose: () -> Unit, onViewPost: (postId: String) -> Unit) {
     composable<CreatePostRoute> {
-        CreatePostScreen(onClose = onClose)
+        CreatePostScreen(onClose = onClose, onViewPost = onViewPost)
     }
 }

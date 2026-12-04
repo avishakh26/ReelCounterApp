@@ -8,6 +8,9 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
@@ -19,6 +22,9 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
@@ -117,4 +123,12 @@ object RcIcons {
     val Photo: ImageVector = Icons.Rounded.Image
     val Video: ImageVector = Icons.Rounded.Videocam
     val ChevronBack: ImageVector = Icons.Rounded.ChevronLeft
+
+    // Engagement
+    val Like: ImageVector = Icons.Rounded.Favorite
+    val LikeOutlined: ImageVector = Icons.Outlined.FavoriteBorder
+    val Comment: ImageVector = Icons.Outlined.ChatBubbleOutline
+    val Share: ImageVector = Icons.AutoMirrored.Rounded.Send
+    val Save: ImageVector = Icons.Rounded.Bookmark
+    val SaveOutlined: ImageVector = Icons.Outlined.BookmarkBorder
 }

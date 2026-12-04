@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_post_title">Post</string>
+    <string name="feature_post_back">Back</string>
+    <string name="feature_post_comments_title">Comments</string>
+    <string name="feature_post_no_comments_title">No comments yet</string>
+    <string name="feature_post_no_comments_message">Start the conversation.</string>
+    <string name="feature_post_not_found_title">This post isn\'t available</string>
+    <string name="feature_post_not_found_message">It may have been deleted, or you may not be able to see it.</string>
+    <string name="feature_post_load_failed_title">Couldn\'t load this post</string>
+    <string name="feature_post_load_more">Show more comments</string>
+    <string name="feature_post_comment_hint">Add a comment</string>
+    <string name="feature_post_reply_hint">Add a reply</string>
+    <string name="feature_post_replying_to">Replying to %1$s</string>
+    <string name="feature_post_cancel_reply">Cancel reply</string>
+    <string name="feature_post_send">Post</string>
+    <string name="feature_post_reply">Reply</string>
+    <string name="feature_post_delete">Delete</string>
+    <string name="feature_post_like_comment">Like this comment</string>
+    <string name="feature_post_unlike_comment">Remove like from this comment</string>
+    <string name="feature_post_view_replies">View %1$d replies</string>
+    <string name="feature_post_view_reply">View 1 reply</string>
+    <string name="feature_post_hide_replies">Hide replies</string>
+    <string name="feature_post_more_replies">Show more replies</string>
+    <string name="feature_post_too_long">Comments can be up to %1$d characters.</string>
+    <string name="feature_post_error_network">You\'re offline. Check your connection and try again.</string>
+    <string name="feature_post_error_rate_limited">You\'re doing that too fast. Try again in a moment.</string>
+    <string name="feature_post_error_not_signed_in">Sign in again to continue.</string>
+    <string name="feature_post_error_server_outdated">This feature needs the latest database update on the server.</string>
+    <string name="feature_post_error_not_found">That post or comment is no longer available.</string>
+    <string name="feature_post_error_invalid">Write something first. Comments can\'t be empty.</string>
+    <string name="feature_post_error_unknown">Something went wrong. Try again.</string>
+</resources>
