@@ -9,6 +9,7 @@ import com.reelcounter.core.data.profile.DefaultProfileRepository
 import com.reelcounter.core.data.social.DefaultFriendActivityRepository
 import com.reelcounter.core.data.social.AndroidMediaProcessor
 import com.reelcounter.core.data.social.DefaultEngagementRepository
+import com.reelcounter.core.data.social.DefaultFeedRepository
 import com.reelcounter.core.data.social.DefaultFollowRepository
 import com.reelcounter.core.data.social.DefaultPostRepository
 import com.reelcounter.core.data.social.DefaultFriendsRepository
@@ -26,6 +27,7 @@ import com.reelcounter.core.domain.profile.AvatarImageProcessor
 import com.reelcounter.core.domain.profile.ProfileRepository
 import com.reelcounter.core.domain.social.FriendActivityRepository
 import com.reelcounter.core.domain.social.EngagementRepository
+import com.reelcounter.core.domain.social.FeedRepository
 import com.reelcounter.core.domain.social.FollowRepository
 import com.reelcounter.core.domain.social.MediaProcessor
 import com.reelcounter.core.domain.social.PostRepository
@@ -89,6 +91,9 @@ internal abstract class DataModule {
 
     @Binds
     abstract fun bindEngagementRepository(impl: DefaultEngagementRepository): EngagementRepository
+
+    @Binds
+    abstract fun bindFeedRepository(impl: DefaultFeedRepository): FeedRepository
 
     @Binds
     abstract fun bindFriendsRepository(impl: DefaultFriendsRepository): FriendsRepository
