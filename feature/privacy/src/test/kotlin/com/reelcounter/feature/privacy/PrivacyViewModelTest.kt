@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertIs
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -140,5 +141,51 @@ class PrivacyViewModelTest {
 
         assertEquals(1, privacy.refreshCount)
         assertEquals(BlockedState.Loaded(emptyList()), viewModel.uiState.value.blocked)
+    }
+
+    @Test
+    fun `the private account setting loads from the server`() = runTest {
+        follows.accountPrivate = true
+
+        assertEquals(true, viewModel().uiState.value.accountPrivate)
+    }
+
+    @Test
+    fun `turning on a private account saves it`() = runTest {
+        val viewModel = viewModel()
+        assertEquals(false, viewModel.uiState.value.accountPrivate)
+
+        viewModel.setAccountPrivate(true)
+
+        assertEquals(true, viewModel.uiState.value.accountPrivate)
+        assertEquals(listOf("private:true"), follows.actions)
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `a failed save puts the switch back and reports the error`() = runTest {
+        val viewModel = viewModel()
+        follows.error = SocialError.Network
+
+        viewModel.setAccountPrivate(true)
+
+        assertEquals(false, viewModel.uiState.value.accountPrivate)
+        assertEquals(SocialError.Network, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `setting the same value again does nothing`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.setAccountPrivate(false)
+
+        assertEquals(emptyList(), follows.actions)
+    }
+
+    @Test
+    fun `the switch stays hidden until the setting has loaded`() = runTest {
+        follows.error = SocialError.Network
+
+        assertNull(viewModel().uiState.value.accountPrivate)
     }
 }
