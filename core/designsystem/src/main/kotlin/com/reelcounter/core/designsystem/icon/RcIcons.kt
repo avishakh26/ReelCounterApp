@@ -12,6 +12,12 @@ import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Calculate
@@ -106,4 +112,9 @@ object RcIcons {
     val Shield: ImageVector = Icons.Rounded.Shield
     val Block: ImageVector = Icons.Rounded.Block
     val Visible: ImageVector = Icons.Rounded.Visibility
+    val Add: ImageVector = Icons.Rounded.Add
+    val Close: ImageVector = Icons.Rounded.Close
+    val Photo: ImageVector = Icons.Rounded.Image
+    val Video: ImageVector = Icons.Rounded.Videocam
+    val ChevronBack: ImageVector = Icons.Rounded.ChevronLeft
 }

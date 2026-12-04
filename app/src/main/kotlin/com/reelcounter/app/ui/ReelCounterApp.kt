@@ -3,6 +3,7 @@ package com.reelcounter.app.ui
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -26,6 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reelcounter.app.R
 import com.reelcounter.app.navigation.ReelCounterNavHost
+import com.reelcounter.core.designsystem.icon.RcIcons
+import com.reelcounter.feature.create.navigation.navigateToCreatePost
 
 /**
  * The app shell. Navigation adapts to the window: a bottom bar on phones held upright, and a side
@@ -105,6 +108,14 @@ fun ReelCounterApp(
         // Screens draw their own top bars and insets; this Scaffold only hosts the snackbar.
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
+            // Interim entry point for creating posts, until the Home/Reels/Create/Explore/Profile bar lands.
+            floatingActionButton = {
+                if (appState.topLevelDestinations.any { currentDestination.isRouteInHierarchy(it.baseRoute) }) {
+                    FloatingActionButton(onClick = { appState.navController.navigateToCreatePost() }) {
+                        Icon(imageVector = RcIcons.Add, contentDescription = stringResource(R.string.create_post))
+                    }
+                }
+            },
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
         ) { padding ->
             ReelCounterNavHost(

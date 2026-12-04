@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_create_title">New post</string>
+    <string name="feature_create_close">Close</string>
+    <string name="feature_create_kind_photo">Photos</string>
+    <string name="feature_create_kind_video">Video</string>
+    <string name="feature_create_kind_reel">Reel</string>
+    <string name="feature_create_choose_photos">Choose photos</string>
+    <string name="feature_create_choose_video">Choose a video</string>
+    <string name="feature_create_choose_reel">Choose a video for your Reel</string>
+    <string name="feature_create_add_more">Add more</string>
+    <string name="feature_create_media_hint_photo">Up to 10 photos. Use the arrows to change the order.</string>
+    <string name="feature_create_media_hint_video">One video, up to 100 MB (MP4, MOV or WebM).</string>
+    <string name="feature_create_media_hint_reel">One vertical video, up to 90 seconds and 100 MB.</string>
+    <string name="feature_create_video_label">Video</string>
+    <string name="feature_create_remove">Remove</string>
+    <string name="feature_create_move_earlier">Move earlier</string>
+    <string name="feature_create_move_later">Move later</string>
+    <string name="feature_create_caption">Caption</string>
+    <string name="feature_create_caption_count">%1$d / %2$d</string>
+    <string name="feature_create_hashtags">Hashtags: %1$s</string>
+    <string name="feature_create_location">Location (optional)</string>
+    <string name="feature_create_publish">Share</string>
+    <string name="feature_create_preparing">Preparing %1$d of %2$d…</string>
+    <string name="feature_create_uploading">Uploading %1$d of %2$d · %3$d%%</string>
+    <string name="feature_create_publishing">Publishing…</string>
+    <string name="feature_create_cancel">Cancel</string>
+    <string name="feature_create_try_again">Try again</string>
+    <string name="feature_create_done_title">Your post is live</string>
+    <string name="feature_create_done_message">It\'s on your profile and in your followers\' feeds.</string>
+    <string name="feature_create_done">Done</string>
+    <string name="feature_create_discard_title">Discard this post?</string>
+    <string name="feature_create_discard_message">What you\'ve added so far will be lost.</string>
+    <string name="feature_create_discard">Discard</string>
+    <string name="feature_create_keep_editing">Keep editing</string>
+    <string name="feature_create_error_network">You\'re offline. Check your connection and try again.</string>
+    <string name="feature_create_error_rate_limited">That\'s a lot of posts. Wait a bit and try again.</string>
+    <string name="feature_create_error_not_signed_in">You\'ve been signed out. Sign in again to post.</string>
+    <string name="feature_create_error_server_outdated">Posting isn\'t available yet: the ReelCounter server needs its latest database update.</string>
+    <string name="feature_create_error_unreadable">One of the files couldn\'t be read. Remove it and choose another.</string>
+    <string name="feature_create_error_reel_too_long">Reels can be at most 90 seconds. Choose a shorter video.</string>
+    <string name="feature_create_error_too_large">Files can be at most 100 MB.</string>
+    <string name="feature_create_error_rejected">The server didn\'t accept this post. Check the files and try again.</string>
+    <string name="feature_create_error_invalid">This post can\'t be shared yet. Check the files and caption.</string>
+    <string name="feature_create_error_unknown">Something went wrong. Please try again.</string>
+</resources>
