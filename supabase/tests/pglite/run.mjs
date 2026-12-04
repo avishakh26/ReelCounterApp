@@ -497,6 +497,113 @@ await expectError('signed-out callers cannot delete accounts', null, 'select pub
   report(after.rows[0].n === before.rows[0].n - 1, 'and nobody else was deleted');
 }
 
+// ── Follow graph ──────────────────────────────────────────────────────
+console.log('\nfollow graph');
+const PUB = '00000000-0000-4000-8000-00000f0110f1';   // public creator
+const PRV = '00000000-0000-4000-8000-00000f0110f2';   // private creator
+const FAN = '00000000-0000-4000-8000-00000f0110f3';   // follower / non-friend
+const FAN2 = '00000000-0000-4000-8000-00000f0110f4';
+const BLK = '00000000-0000-4000-8000-00000f0110f5';   // will block FAN
+for (const [id, n] of [[PUB, 'pub'], [PRV, 'prv'], [FAN, 'fan'], [FAN2, 'fan2'], [BLK, 'blk']]) {
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@example.com`]);
+  await db.query(`update public.profiles set username = $2, display_name = $2 where id = $1`, [id, `u_${n}`]);
+}
+await db.query(`update public.user_privacy_settings set account_private = true where user_id = $1`, [PRV]);
+const counts = async (id) =>
+  (await db.query('select follower_count f, following_count g from public.profiles where id = $1', [id])).rows[0];
+
+// public account: follow takes effect at once
+await expectValue('following a public account is immediate', FAN, `select public.follow_user($1)`, [PUB], 'following');
+await expectValue('following twice is idempotent', FAN, `select public.follow_user($1)`, [PUB], 'following');
+{
+  const c = await counts(PUB), d = await counts(FAN);
+  report(c.f === 1 && d.g === 1, 'counters: one follower and one following, no double count');
+}
+await expectValue('you cannot follow yourself', FAN, `select public.follow_user($1)`, [FAN], 'not_found');
+await expectValue('unknown accounts are not found', FAN, `select public.follow_user(gen_random_uuid())`, [], 'not_found');
+await expectError('signed-out callers cannot follow', null, `select public.follow_user($1)`, [PUB], '42501');
+await expectError('follows cannot be inserted directly', FAN,
+  `insert into public.follows (follower_id, followee_id) values ($1, $2)`, [FAN, FAN2], '42501');
+await expectError("profile counters cannot be edited by users", FAN,
+  `update public.profiles set follower_count = 999 where id = $1`, [FAN], '42501');
+
+// private account: request, accept, reject
+await expectValue('following a private account sends a request', FAN, `select public.follow_user($1)`, [PRV], 'requested');
+await expectValue('a pending request does not count as a follower', FAN, `select follower_count::text from public.profiles where id = '${PRV}'`, [], '0');
+await expectRows('the owner sees the request', PRV, 'select * from public.my_follow_requests()', [], 1);
+await expectRows('others do not see it', FAN2, 'select * from public.my_follow_requests()', [], 0);
+await expectRows("a pending requester cannot see the private account's followers", FAN, `select * from public.list_followers('${PRV}')`, [], 0);
+await expectValue('a stranger cannot accept someone else\'s request', FAN2, `select public.respond_follow_request($1, true)`, [FAN], 'not_found');
+await expectValue('the owner accepts', PRV, `select public.respond_follow_request($1, true)`, [FAN], 'accepted');
+{
+  const c = await counts(PRV);
+  report(c.f === 1, 'accepting adds one follower');
+}
+await expectRows('an accepted follower can list the private followers', FAN, `select * from public.list_followers('${PRV}')`, [], 1);
+await expectValue('a second request is rejected by the owner', FAN2, `select public.follow_user($1)`, [PRV], 'requested');
+await expectValue('rejecting removes the request', PRV, `select public.respond_follow_request($1, false)`, [FAN2], 'rejected');
+await expectRows('and nothing is left', PRV, 'select * from public.my_follow_requests()', [], 0);
+await expectValue('a requester can cancel their request', FAN2, `select public.follow_user($1)`, [PRV], 'requested');
+await expectValue('cancel returns unfollowed', FAN2, `select public.unfollow_user($1)`, [PRV], 'unfollowed');
+await expectValue('unfollowing again is not_found', FAN2, `select public.unfollow_user($1)`, [PRV], 'not_found');
+
+// content rule for later features
+await expectValue('public content is viewable by non-followers', FAN2, `select private.can_view_content($1)`, [PUB], true);
+await expectValue('private content is hidden from non-followers', FAN2, `select private.can_view_content($1)`, [PRV], false);
+await expectValue('private content is visible to accepted followers', FAN, `select private.can_view_content($1)`, [PRV], true);
+await expectValue('your own content is always visible', PRV, `select private.can_view_content($1)`, [PRV], true);
+await expectError('signed-out callers cannot use the content rule', null, `select private.can_view_content($1)`, [PUB], '42501');
+
+// switching private -> public accepts waiting requests
+await expectValue('a new request to the private account', FAN2, `select public.follow_user($1)`, [PRV], 'requested');
+await db.query(`update public.user_privacy_settings set account_private = false where user_id = $1`, [PRV]);
+await expectValue('going public accepts pending requests', FAN2, `select status::text from public.follows where follower_id = '${FAN2}' and followee_id = '${PRV}'`, [], 'accepted');
+{
+  const c = await counts(PRV);
+  report(c.f === 2, 'and they are counted');
+}
+await db.query(`update public.user_privacy_settings set account_private = true where user_id = $1`, [PRV]);
+
+// relationship, mutual follows, lists
+await expectValue('relationship: i follow', FAN, `select i_follow from public.relationship($1)`, [PUB], 'following');
+await expectValue('relationship: none', FAN2, `select i_follow from public.relationship($1)`, [PUB], 'none');
+await expectValue('follow back makes it mutual', PUB, `select public.follow_user($1)`, [FAN], 'following');
+await expectValue('relationship: follows me', PUB, `select follows_me from public.relationship($1)`, [FAN], true);
+await expectValue('list_following shows mutual flag', FAN, `select follows_me from public.list_following('${FAN}') where user_id = '${PUB}'`, [], true);
+await expectValue('remove_follower removes them', PUB, `select public.remove_follower($1)`, [FAN], 'removed');
+await expectValue('and the count follows', PUB, `select follower_count::text from public.profiles where id = '${PUB}'`, [], '0');
+await expectValue('remove_follower of a non-follower is not_found', PUB, `select public.remove_follower($1)`, [FAN2], 'not_found');
+
+// paging
+for (let i = 0; i < 3; i++) {
+  const id = `00000000-0000-4000-8000-00000f0110e${i}`;
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, `p${i}@example.com`]);
+  await as(id, () => db.query(`select public.follow_user($1)`, [PUB]));
+}
+{
+  const first = (await as(FAN, () => db.query(`select * from public.list_followers($1, 2)`, [PUB]))).rows;
+  const last = first[first.length - 1];
+  const next = (await as(FAN, () => db.query(`select * from public.list_followers($1, 2, $2, $3)`, [PUB, last.followed_at, last.user_id]))).rows;
+  const ids = new Set([...first, ...next].map((r) => r.user_id));
+  report(first.length === 2 && next.length === 1 && ids.size === 3, 'keyset paging returns each follower once');
+}
+
+// blocks
+await as(FAN, () => db.query(`select public.follow_user($1)`, [BLK]));
+await as(BLK, () => db.query(`select public.follow_user($1)`, [FAN]));
+await expectValue('blocking works', BLK, `select public.block_user($1)`, [FAN], 'blocked');
+await expectRows('blocking removes follows both ways', BLK, `select 1 from public.follows where (follower_id = '${BLK}' and followee_id = '${FAN}') or (follower_id = '${FAN}' and followee_id = '${BLK}')`, [], 0);
+await expectValue('the blocked user cannot follow the blocker', FAN, `select public.follow_user($1)`, [BLK], 'not_found');
+await expectValue('the blocker cannot follow the blocked user', BLK, `select public.follow_user($1)`, [FAN], 'not_found');
+await expectRows('the blocked user cannot see the blocker\'s profile', FAN, `select id from public.profiles where id = '${BLK}'`, [], 0);
+await expectValue('the block is invisible in relationship()', FAN, `select blocked_by_me::text from public.relationship($1)`, [BLK], 'false');
+await expectValue('the blocker sees blocked_by_me', BLK, `select blocked_by_me::text from public.relationship($1)`, [FAN], 'true');
+await expectValue("blocked users can't view the blocker's content", FAN, `select count(*)::text from public.list_followers('${BLK}')`, [], '0');
+
+// deleting an account cleans up follows and counters
+await db.query(`delete from auth.users where id = $1`, [FAN]);
+await expectValue('deleting a follower updates counters', PRV, `select follower_count::text from public.profiles where id = '${PRV}'`, [], '1');
+
 console.log(`\n${passes} passed, ${failures} failed`);
 await db.close();
 process.exit(failures === 0 ? 0 : 1);
