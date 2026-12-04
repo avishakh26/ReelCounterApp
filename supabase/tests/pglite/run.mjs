@@ -887,6 +887,89 @@ await expectValue("deleting an account removes its likes from the count", EA, `s
 await db.query(`delete from public.posts where id = $1`, [EPOST]);
 await expectValue('deleting a post removes its comments', EA, `select count(*)::text from public.comments where post_id = '${EPOST}'`, [], '0');
 
+
+// ── Home feed ─────────────────────────────────────────────────────────
+console.log('\nhome feed');
+const fu = (n) => `00000000-0000-4000-8000-00000f0150${String(n).padStart(2, '0')}`;
+const FM = fu(1);    // the reader
+const FA = fu(2);    // public, followed
+const FB = fu(3);    // public, not followed
+const FP = fu(4);    // private, followed (accepted)
+const FQ = fu(5);    // private, request still pending
+const FX = fu(6);    // followed, then blocked
+const FY = fu(7);    // blocks the reader
+for (const [id, n] of [[FM, 'fm'], [FA, 'fa'], [FB, 'fb'], [FP, 'fp'], [FQ, 'fq'], [FX, 'fx'], [FY, 'fy']]) {
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@feed.example.com`]);
+  await db.query(`update public.profiles set username = $2, display_name = $2 where id = $1`, [id, `f_${n}`]);
+}
+for (const id of [FP, FQ]) await db.query(`update public.user_privacy_settings set account_private = true where user_id = $1`, [id]);
+for (const id of [FA, FP, FQ, FX, FY]) await as(FM, () => db.query(`select public.follow_user($1)`, [id]));
+await as(FP, () => db.query(`select public.respond_follow_request($1, true)`, [FM]));
+await as(FY, () => db.query(`select public.block_user($1)`, [FM]));
+
+let tick = 0;
+const fpost = async (id, author, caption = '') => {
+  tick++;
+  await db.query(`insert into public.posts (id, author_id, kind, caption, created_at) values ($1, $2, 'photo', $3, now() - ($4 || ' minutes')::interval)`,
+    [id, author, caption, String(100 - tick)]);
+};
+const F1 = fu(11), F2 = fu(12), F3 = fu(13), F4 = fu(14), F5 = fu(15), F6 = fu(16), F7 = fu(17), F8 = fu(18);
+await fpost(F1, FA, 'a1');
+await fpost(F2, FB, 'b1');
+await fpost(F3, FP, 'p1');
+await fpost(F4, FQ, 'q1');
+await fpost(F5, FM, 'mine');
+await fpost(F6, FX, 'x1');
+await fpost(F7, FY, 'y1');
+await fpost(F8, FA, 'a2');
+await db.query(`insert into public.post_media (post_id, position, media_type, storage_path, width, height, size_bytes) values
+  ('${F8}', 1, 'image', 'b.jpg', 10, 10, 5), ('${F8}', 0, 'image', 'a.jpg', 10, 10, 5)`);
+
+const feedFor = async (user, ...args) => rpc(user, `select * from public.home_feed(${args.map((_, i) => `$${i + 1}`).join(', ')})`, args);
+{
+  const ids = (await feedFor(FM)).map((r) => r.id);
+  report(ids.includes(F1) && ids.includes(F8), "a followed account's posts are in the feed");
+  report(ids.includes(F5), 'my own posts are in the feed');
+  report(ids.includes(F3), "an accepted follower sees a private account's posts");
+  report(!ids.includes(F2), "accounts I don't follow are left out");
+  report(!ids.includes(F4), 'a pending follow request shows nothing yet');
+  report(!ids.includes(F7), 'an account that blocked me is left out');
+  report(ids.indexOf(F8) < ids.indexOf(F1), 'newest posts come first');
+}
+{
+  const rows = await feedFor(FM);
+  const withMedia = rows.find((r) => r.id === F8);
+  report(withMedia.media.length === 2 && withMedia.media[0].path === 'a.jpg' && withMedia.media[1].path === 'b.jpg', 'media come in display order');
+  report(rows.find((r) => r.id === F1).media.length === 0, 'a post without media has an empty list');
+  report(withMedia.username === 'f_fa' && withMedia.kind === 'photo', 'rows carry the author and kind');
+}
+// paging
+{
+  const first = await feedFor(FM, 2);
+  const second = await feedFor(FM, 2, first[1].created_at, first[1].id);
+  const all = (await feedFor(FM)).map((r) => r.id);
+  report(first.length === 2 && second.length === 2, 'page size is respected');
+  report(JSON.stringify([...first, ...second].map((r) => r.id)) === JSON.stringify(all.slice(0, 4)), 'keyset paging continues without gaps or repeats');
+  report((await feedFor(FM, 1000)).length === all.length, 'a huge page size is capped, not an error');
+}
+// own state
+await as(FM, () => db.query(`select public.like_post($1)`, [F1]));
+await as(FM, () => db.query(`select public.save_post($1)`, [F1]));
+{
+  const r = (await feedFor(FM)).find((x) => x.id === F1);
+  report(r.liked_by_me === true && r.saved_by_me === true && r.like_count === 1 && r.save_count === 1, 'rows show my like and save and the counts');
+  report((await feedFor(FM)).find((x) => x.id === F8).liked_by_me === false, 'others show no like');
+}
+// the graph changes the feed at once
+await as(FM, () => db.query(`select public.unfollow_user($1)`, [FA]));
+report(!(await feedFor(FM)).some((r) => r.author_id === FA), 'unfollowing removes their posts from the feed');
+await as(FM, () => db.query(`select public.follow_user($1)`, [FB]));
+report((await feedFor(FM)).some((r) => r.id === F2), 'following someone adds their posts');
+await as(FM, () => db.query(`select public.block_user($1)`, [FX]));
+report(!(await feedFor(FM)).some((r) => r.id === F6), 'blocking someone removes their posts from my feed');
+await as(FP, () => db.query(`select public.remove_follower($1)`, [FM]));
+report(!(await feedFor(FM)).some((r) => r.id === F3), 'being removed as a follower closes a private account again');
+await expectError('anon cannot read the feed', null, `select * from public.home_feed()`, [], '42501');
 console.log(`\n${passes} passed, ${failures} failed`);
 await db.close();
 process.exit(failures === 0 ? 0 : 1);
