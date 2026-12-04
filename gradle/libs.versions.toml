@@ -15,6 +15,7 @@ androidxLifecycle = "2.11.0"
 androidxNavigation = "2.10.2"
 androidxWork = "2.12.0"
 coil = "3.6.3"
+media3 = "1.11.1"
 room = "2.8.5"
 junit4 = "4.13.2"
 kotlinxCoroutines = "1.11.0"
@@ -46,6 +47,8 @@ androidx-lifecycle-runtimeCompose ={ group = "androidx.lifecycle", name = "lifec
 androidx-lifecycle-viewModelCompose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "androidxLifecycle" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "androidxNavigation" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
+androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }

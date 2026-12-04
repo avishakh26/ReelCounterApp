@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_reels_title">Reels</string>
+    <string name="feature_reels_empty_title">No reels yet</string>
+    <string name="feature_reels_empty_message">Reels from public accounts and people you follow show up here. Share one with the + button.</string>
+    <string name="feature_reels_error_title">Couldn\'t load reels</string>
+    <string name="feature_reels_error_network">You\'re offline. Check your connection and try again.</string>
+    <string name="feature_reels_error_outdated">Reels need the latest database update on the server.</string>
+    <string name="feature_reels_error_unknown">Something went wrong. Try again.</string>
+    <string name="feature_reels_action_failed">That didn\'t go through. Try again.</string>
+    <string name="feature_reels_action_offline">You\'re offline. Check your connection and try again.</string>
+    <string name="feature_reels_action_rate_limited">You\'re doing that too fast. Try again in a moment.</string>
+    <string name="feature_reels_action_unavailable">That reel or account is no longer available.</string>
+    <string name="feature_reels_follow">Follow</string>
+    <string name="feature_reels_like">Like</string>
+    <string name="feature_reels_unlike">Unlike</string>
+    <string name="feature_reels_comments">Comments</string>
+    <string name="feature_reels_save">Save</string>
+    <string name="feature_reels_unsave">Remove from saved</string>
+    <string name="feature_reels_mute">Mute</string>
+    <string name="feature_reels_unmute">Unmute</string>
+    <string name="feature_reels_paused">Paused</string>
+    <plurals name="feature_reels_views">
+        <item quantity="one">%1$s view</item>
+        <item quantity="other">%1$s views</item>
+    </plurals>
+</resources>

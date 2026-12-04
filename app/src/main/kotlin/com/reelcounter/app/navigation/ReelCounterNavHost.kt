@@ -7,6 +7,7 @@ import com.reelcounter.app.ui.ReelCounterAppState
 import com.reelcounter.feature.create.navigation.createPostScreen
 import com.reelcounter.feature.feed.navigation.FeedRoute
 import com.reelcounter.feature.feed.navigation.feedScreen
+import com.reelcounter.feature.reels.navigation.reelsScreen
 import com.reelcounter.feature.friends.navigation.friendsGraph
 import com.reelcounter.feature.post.navigation.navigateToPostDetail
 import com.reelcounter.feature.post.navigation.postDetailScreen
@@ -48,6 +49,10 @@ fun ReelCounterNavHost(
             onOpenPost = navController::navigateToPostDetail,
             onFindPeople = { appState.navigateToTopLevelDestination(TopLevelDestination.FRIENDS) },
             onOpenProfile = navController::navigateToProfilePage,
+        )
+        reelsScreen(
+            onOpenComments = navController::navigateToPostDetail,
+            onOpenProfile = { navController.navigateToProfilePage(it) },
         )
         todayGraph(
             onSetUpTracking = { navController.navigateToTrackingSetup() },

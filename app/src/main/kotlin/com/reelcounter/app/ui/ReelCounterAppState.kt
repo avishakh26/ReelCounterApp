@@ -18,6 +18,7 @@ import com.reelcounter.feature.friends.navigation.navigateToFriends
 import com.reelcounter.feature.insights.navigation.navigateToInsights
 import com.reelcounter.feature.settings.navigation.navigateToSettings
 import com.reelcounter.feature.feed.navigation.navigateToFeed
+import com.reelcounter.feature.reels.navigation.navigateToReels
 import com.reelcounter.feature.today.navigation.navigateToToday
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -73,6 +74,7 @@ class ReelCounterAppState(
         }
         when (destination) {
             TopLevelDestination.FEED -> navController.navigateToFeed(options)
+            TopLevelDestination.REELS -> navController.navigateToReels(options)
             TopLevelDestination.TODAY -> navController.navigateToToday(options)
             TopLevelDestination.INSIGHTS -> navController.navigateToInsights(options)
             TopLevelDestination.FRIENDS -> navController.navigateToFriends(options)

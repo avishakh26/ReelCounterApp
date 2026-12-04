@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.reelcounter.app.navigation.TopLevelDestination
 import com.reelcounter.app.R
 import com.reelcounter.app.navigation.ReelCounterNavHost
 import com.reelcounter.core.designsystem.icon.RcIcons
@@ -110,7 +111,9 @@ fun ReelCounterApp(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             // Interim entry point for creating posts, until the Home/Reels/Create/Explore/Profile bar lands.
             floatingActionButton = {
-                if (appState.topLevelDestinations.any { currentDestination.isRouteInHierarchy(it.baseRoute) }) {
+                // Not over Reels: its own action column sits where the button would be.
+                val onTab = appState.topLevelDestinations.filter { it != TopLevelDestination.REELS }
+                if (onTab.any { currentDestination.isRouteInHierarchy(it.baseRoute) }) {
                     FloatingActionButton(onClick = { appState.navController.navigateToCreatePost() }) {
                         Icon(imageVector = RcIcons.Add, contentDescription = stringResource(R.string.create_post))
                     }
