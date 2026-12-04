@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import com.reelcounter.app.ui.ReelCounterAppState
 import com.reelcounter.feature.friends.navigation.friendsGraph
+import com.reelcounter.feature.friends.navigation.navigateToFollowList
+import com.reelcounter.feature.friends.navigation.navigateToFollowRequests
 import com.reelcounter.feature.friends.navigation.navigateToFriendDetail
 import com.reelcounter.feature.insights.navigation.insightsScreen
 import com.reelcounter.feature.privacy.navigation.navigateToPrivacy
@@ -48,6 +50,8 @@ fun ReelCounterNavHost(
         friendsGraph(
             onOpenPrivacy = { navController.navigateToPrivacy() },
             onOpenFriend = { navController.navigateToFriendDetail(it) },
+            onOpenFollowList = { navController.navigateToFollowList(showFollowing = it) },
+            onOpenFollowRequests = { navController.navigateToFollowRequests() },
             onBack = back,
         )
         settingsGraph(

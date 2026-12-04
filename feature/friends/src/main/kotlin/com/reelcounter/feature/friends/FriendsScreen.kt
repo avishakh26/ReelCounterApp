@@ -84,6 +84,8 @@ import com.reelcounter.core.ui.R as CoreUiR
 internal fun FriendsScreen(
     onOpenPrivacy: () -> Unit,
     onOpenFriend: (userId: String) -> Unit,
+    onOpenFollowList: (showFollowing: Boolean) -> Unit,
+    onOpenFollowRequests: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FriendsViewModel = hiltViewModel(),
 ) {
@@ -106,6 +108,8 @@ internal fun FriendsScreen(
             onBlock = viewModel::block,
             onOpenPrivacy = onOpenPrivacy,
             onOpenFriend = onOpenFriend,
+            onOpenFollowList = onOpenFollowList,
+            onOpenFollowRequests = onOpenFollowRequests,
             onMessageShown = viewModel::onMessageShown,
         ),
         modifier = modifier,
@@ -123,6 +127,8 @@ internal class FriendsActions(
     val onBlock: (String) -> Unit = {},
     val onOpenPrivacy: () -> Unit = {},
     val onOpenFriend: (String) -> Unit = {},
+    val onOpenFollowList: (showFollowing: Boolean) -> Unit = {},
+    val onOpenFollowRequests: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
 )
 
@@ -172,6 +178,19 @@ internal fun FriendsScreen(uiState: FriendsUiState, actions: FriendsActions, mod
                         imeAction = ImeAction.Search,
                     ),
                 )
+            }
+
+            if (!uiState.search.isActive) {
+                item(key = "follow-links") {
+                    Row(
+                        modifier = Modifier.widthIn(max = Spacing.contentMaxWidth).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        RcTextButton(text = stringResource(R.string.feature_friends_follow_open_followers), onClick = { actions.onOpenFollowList(false) })
+                        RcTextButton(text = stringResource(R.string.feature_friends_follow_open_following), onClick = { actions.onOpenFollowList(true) })
+                        RcTextButton(text = stringResource(R.string.feature_friends_follow_open_requests), onClick = actions.onOpenFollowRequests)
+                    }
+                }
             }
 
             if (uiState.search.isActive) {

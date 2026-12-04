@@ -100,4 +100,28 @@
         <item quantity="one">%1$s: %2$s reel</item>
         <item quantity="other">%1$s: %2$s reels</item>
     </plurals>
+    <!-- Followers, following and follow requests -->
+    <string name="feature_friends_follow_title">Followers and following</string>
+    <string name="feature_friends_follow_tab_followers">Followers</string>
+    <string name="feature_friends_follow_tab_following">Following</string>
+    <string name="feature_friends_follow_back">Back</string>
+    <string name="feature_friends_follow_action">Follow</string>
+    <string name="feature_friends_follow_back_action">Follow back</string>
+    <string name="feature_friends_follow_requested">Requested</string>
+    <string name="feature_friends_follow_following">Following</string>
+    <string name="feature_friends_follow_followers_empty_title">No followers yet</string>
+    <string name="feature_friends_follow_followers_empty_message">Followers show up here once people follow this account.</string>
+    <string name="feature_friends_follow_following_empty_title">Not following anyone</string>
+    <string name="feature_friends_follow_following_empty_message">Accounts followed from here will be listed here.</string>
+    <string name="feature_friends_follow_private_empty_title">Nothing to show</string>
+    <string name="feature_friends_follow_private_empty_message">This list is only visible to people who follow the account.</string>
+    <string name="feature_friends_follow_not_found">That account isn\'t available.</string>
+    <string name="feature_friends_follow_requests_title">Follow requests</string>
+    <string name="feature_friends_follow_requests_empty_title">No follow requests</string>
+    <string name="feature_friends_follow_requests_empty_message">When someone asks to follow your private account, it appears here.</string>
+    <string name="feature_friends_follow_accept">Accept</string>
+    <string name="feature_friends_follow_decline">Decline</string>
+    <string name="feature_friends_follow_open_followers">Followers</string>
+    <string name="feature_friends_follow_open_following">Following</string>
+    <string name="feature_friends_follow_open_requests">Follow requests</string>
 </resources>
