@@ -51,7 +51,8 @@ internal suspend fun <T> remoteCall(block: suspend () -> T): T = try {
 } catch (e: AuthRestException) {
     throw RemoteException(RemoteException.Kind.Auth, e.error, cause = e)
 } catch (e: PostgrestRestException) {
-    throw RemoteException(RemoteException.Kind.Database, e.code, cause = e)
+    // The server message (e.g. "invalid_media" from our RPCs) rides along in [details].
+    throw RemoteException(RemoteException.Kind.Database, e.code, details = listOfNotNull(e.error), cause = e)
 } catch (e: RestException) {
     throw RemoteException(RemoteException.Kind.Server, e.error, cause = e)
 } catch (e: HttpRequestTimeoutException) {
