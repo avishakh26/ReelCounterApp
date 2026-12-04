@@ -1035,6 +1035,71 @@ await as(PP, () => db.query(`select public.respond_follow_request($1, true)`, [P
 }
 await expectError('anon cannot read a profile', null, `select * from public.profile_overview($1)`, [PA], '42501');
 await expectError('anon cannot read a grid', null, `select * from public.profile_posts($1)`, [PA], '42501');
+
+// ── Reels feed and views ──────────────────────────────────────────────
+console.log('\nreels');
+const ru = (n) => `00000000-0000-4000-8000-00000f0170${String(n).padStart(2, '0')}`;
+const RM = ru(1), RA = ru(2), RP = ru(3), RF = ru(4), RB = ru(5);
+for (const [id, n] of [[RM, 'rm'], [RA, 'ra'], [RP, 'rp'], [RF, 'rf'], [RB, 'rb']]) {
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@reels.example.com`]);
+  await db.query(`update public.profiles set username = $2 where id = $1`, [id, `r_${n}`]);
+}
+for (const id of [RP, RF]) await db.query(`update public.user_privacy_settings set account_private = true where user_id = $1`, [id]);
+await as(RM, () => db.query(`select public.follow_user($1)`, [RF]));
+await as(RF, () => db.query(`select public.respond_follow_request($1, true)`, [RM]));
+await as(RB, () => db.query(`select public.block_user($1)`, [RM]));
+const RX = (n) => `00000000-0000-4000-8000-00000f0171${String(n).padStart(2, '0')}`;
+const reel = async (id, author, mins, kind = 'reel', withVideo = true) => {
+  await db.query(`insert into public.posts (id, author_id, kind, caption, created_at) values ($1, $2, $3, 'c', now() - ($4 || ' minutes')::interval)`,
+    [id, author, kind, String(mins)]);
+  if (withVideo) {
+    await db.query(`insert into public.post_media (post_id, position, media_type, storage_path, thumbnail_path, width, height, duration_ms, size_bytes)
+      values ($1, 0, 'video', $2, $3, 1080, 1920, 15000, 5)`, [id, `${id}.mp4`, `${id}.jpg`]);
+  }
+};
+await reel(RX(1), RA, 50);             // public account
+await reel(RX(2), RP, 40);             // private, not followed
+await reel(RX(3), RF, 30);             // private, followed
+await reel(RX(4), RB, 20);             // blocked me
+await reel(RX(5), RM, 10);             // mine
+await reel(RX(6), RA, 5, 'video');     // a plain video post, not a reel
+await reel(RX(7), RA, 4, 'reel', false); // a reel row without its video file
+const reels = async (user, ...args) => rpc(user, `select * from public.reels_feed(${args.map((_, i) => `$${i + 1}`).join(', ')})`, args);
+{
+  const ids = (await reels(RM)).map((r) => r.id);
+  report(ids.includes(RX(1)), "a public account's reel is in the reels feed without following");
+  report(ids.includes(RX(3)), 'a followed private account\'s reel is in');
+  report(ids.includes(RX(5)), 'my own reels are in');
+  report(!ids.includes(RX(2)), "a private account I don't follow is left out");
+  report(!ids.includes(RX(4)), 'an account that blocked me is left out');
+  report(!ids.includes(RX(6)), 'plain video posts are not reels');
+  report(!ids.includes(RX(7)), 'a reel without a video file is skipped');
+  report(ids.join() === [RX(5), RX(3), RX(1)].join(), 'reels come newest first');
+}
+{
+  const r = (await reels(RM)).find((x) => x.id === RX(1));
+  report(r.video_path === `${RX(1)}.mp4` && r.thumbnail_path === `${RX(1)}.jpg` && r.duration_ms === 15000 && r.height === 1920, 'rows carry the video file and its shape');
+  report(r.following_author === false && r.username === 'r_ra', 'rows carry the author and my follow state');
+  report((await reels(RM)).find((x) => x.id === RX(3)).following_author === true, 'a followed author is marked');
+  const first = await reels(RM, 2);
+  const second = await reels(RM, 2, first[1].created_at, first[1].id);
+  report(first.length === 2 && second.length === 1 && second[0].id === RX(1), 'reels page by keyset');
+}
+// views
+{
+  const v1 = await rpc(RM, `select public.record_view($1) as n`, [RX(1)]);
+  const v2 = await rpc(RM, `select public.record_view($1) as n`, [RX(1)]);
+  report(v1[0].n === 1 && v2[0].n === 1, 'a viewer is counted once per reel');
+  const v3 = await rpc(RF, `select public.record_view($1) as n`, [RX(1)]);
+  report(v3[0].n === 2, 'another viewer adds to the count');
+  const own = await rpc(RM, `select public.record_view($1) as n`, [RX(5)]);
+  report(own[0].n === 0, "an author's own views are not counted");
+  report((await reels(RM)).find((x) => x.id === RX(1)).view_count === 2, 'the feed shows the view count');
+}
+await expectError('a hidden reel cannot be viewed', RM, `select public.record_view($1)`, [RX(2)], 'RC003');
+await expectError("a blocked account's reel cannot be viewed", RM, `select public.record_view($1)`, [RX(4)], 'RC003');
+await expectError('views are not readable directly', RM, `select * from public.post_views`, [], '42501');
+await expectError('anon cannot read reels', null, `select * from public.reels_feed()`, [], '42501');
 console.log(`\n${passes} passed, ${failures} failed`);
 await db.close();
 process.exit(failures === 0 ? 0 : 1);
