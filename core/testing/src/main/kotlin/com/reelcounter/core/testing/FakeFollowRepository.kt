@@ -16,6 +16,8 @@ class FakeFollowRepository : FollowRepository {
     var requestList: List<FollowRequest> = emptyList()
     var followerPages = mutableMapOf<String, FollowPage>()
     var followingPages = mutableMapOf<String, FollowPage>()
+    /** Pages after a cursor, keyed by the cursor's user id (used for both lists). */
+    var pagesAfter = mutableMapOf<String, FollowPage>()
     var accountPrivate = false
 
     /** When set, every call fails with it. */
@@ -62,10 +64,10 @@ class FakeFollowRepository : FollowRepository {
     override suspend fun requests() = result(requestList)
 
     override suspend fun followers(userId: String, after: FollowCursor?) =
-        result(if (after == null) followerPages[userId] ?: FollowPage(emptyList(), null) else FollowPage(emptyList(), null))
+        result(if (after == null) followerPages[userId] ?: FollowPage(emptyList(), null) else pagesAfter[after.userId] ?: FollowPage(emptyList(), null))
 
     override suspend fun following(userId: String, after: FollowCursor?) =
-        result(if (after == null) followingPages[userId] ?: FollowPage(emptyList(), null) else FollowPage(emptyList(), null))
+        result(if (after == null) followingPages[userId] ?: FollowPage(emptyList(), null) else pagesAfter[after.userId] ?: FollowPage(emptyList(), null))
 
     override suspend fun isAccountPrivate() = result(accountPrivate)
 
