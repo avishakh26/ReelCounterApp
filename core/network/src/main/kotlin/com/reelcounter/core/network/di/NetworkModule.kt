@@ -11,8 +11,10 @@ import com.reelcounter.core.network.profile.SupabaseProfileRemoteDataSource
 import com.reelcounter.core.network.realtime.RealtimeRemoteDataSource
 import com.reelcounter.core.network.realtime.SupabaseRealtimeRemoteDataSource
 import com.reelcounter.core.network.session.EncryptedAuthStorage
+import com.reelcounter.core.network.social.FollowRemoteDataSource
 import com.reelcounter.core.network.social.FriendActivityRemoteDataSource
 import com.reelcounter.core.network.social.SocialRemoteDataSource
+import com.reelcounter.core.network.social.SupabaseFollowRemoteDataSource
 import com.reelcounter.core.network.social.SupabaseFriendActivityRemoteDataSource
 import com.reelcounter.core.network.social.SupabaseSocialRemoteDataSource
 import dagger.Binds
@@ -44,6 +46,9 @@ internal abstract class NetworkModule {
 
     @Binds
     abstract fun bindSocialRemoteDataSource(impl: SupabaseSocialRemoteDataSource): SocialRemoteDataSource
+
+    @Binds
+    abstract fun bindFollowRemoteDataSource(impl: SupabaseFollowRemoteDataSource): FollowRemoteDataSource
 
     @Binds
     abstract fun bindFriendActivityRemoteDataSource(impl: SupabaseFriendActivityRemoteDataSource): FriendActivityRemoteDataSource

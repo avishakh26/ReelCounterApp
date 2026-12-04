@@ -7,6 +7,7 @@ import com.reelcounter.core.data.auth.PasswordResetFlag
 import com.reelcounter.core.data.profile.AndroidAvatarImageProcessor
 import com.reelcounter.core.data.profile.DefaultProfileRepository
 import com.reelcounter.core.data.social.DefaultFriendActivityRepository
+import com.reelcounter.core.data.social.DefaultFollowRepository
 import com.reelcounter.core.data.social.DefaultFriendsRepository
 import com.reelcounter.core.data.social.DefaultPrivacyRepository
 import com.reelcounter.core.data.social.RealtimeCoordinator
@@ -21,6 +22,7 @@ import com.reelcounter.core.domain.auth.AuthRepository
 import com.reelcounter.core.domain.profile.AvatarImageProcessor
 import com.reelcounter.core.domain.profile.ProfileRepository
 import com.reelcounter.core.domain.social.FriendActivityRepository
+import com.reelcounter.core.domain.social.FollowRepository
 import com.reelcounter.core.domain.social.FriendsRepository
 import com.reelcounter.core.domain.social.PresenceRepository
 import com.reelcounter.core.domain.social.PrivacyRepository
@@ -69,6 +71,9 @@ internal abstract class DataModule {
     @Binds
     @IntoSet
     abstract fun bindAccountDataGuard(impl: AccountDataGuard): AppInitializer
+
+    @Binds
+    abstract fun bindFollowRepository(impl: DefaultFollowRepository): FollowRepository
 
     @Binds
     abstract fun bindFriendsRepository(impl: DefaultFriendsRepository): FriendsRepository
