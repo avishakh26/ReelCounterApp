@@ -95,7 +95,7 @@ console.log('\nnew users');
 
 // ── Profiles: visibility and ownership ────────────────────────────────
 console.log('\nprofiles');
-await expectRows('user sees only their own profile', ALICE, 'select id from public.profiles', [], 1);
+await expectRows('profile cards are visible to every signed-in user (alice and bob)', ALICE, 'select id from public.profiles', [], 2);
 await expectError('anon cannot read profiles', null, 'select id from public.profiles', [], '42501');
 await expectRows('user can set their own username', ALICE,
   `update public.profiles set username = 'alice', display_name = 'Alice' where id = $1 returning id`, [ALICE], 1);
@@ -232,7 +232,7 @@ console.log('\nvisibility');
 const carolActivity = `select id from public.daily_activity_summaries where user_id = '${CAROL}'`;
 const carolProfile = `select id from public.profiles where id = '${CAROL}'`;
 await expectRows('a stranger sees no activity', DAVE, carolActivity, [], 0);
-await expectRows("a stranger can't see a friends-only profile", DAVE, carolProfile, [], 0);
+await expectRows('a stranger sees the profile card (only content is gated)', DAVE, carolProfile, [], 1);
 
 await db.query(
   `insert into public.friendships (user_low, user_high, requested_by, status)
