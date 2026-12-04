@@ -744,6 +744,149 @@ await expectRows('deleting a post that does not exist returns nothing', AUTH, `s
 await db.query(`delete from auth.users where id = $1`, [PRIV]);
 await expectValue("deleting an account removes its posts", AUTH, `select count(*)::text from public.posts where author_id = '${PRIV}'`, [], '0');
 
+// ── Engagement: likes, saves, shares, comments ────────────────────────
+console.log('\nengagement');
+const eu = (n) => `00000000-0000-4000-8000-00000f0140${String(n).padStart(2, '0')}`;
+const EA = eu(1);   // public author
+const EB = eu(2);   // fan
+const EC = eu(3);   // another fan
+const EP = eu(4);   // private author
+const EF = eu(5);   // accepted follower of EP
+const ES = eu(6);   // stranger to EP
+const EX = eu(7);   // blocked by EA after commenting
+for (const [id, n] of [[EA, 'ea'], [EB, 'eb'], [EC, 'ec'], [EP, 'ep'], [EF, 'ef'], [ES, 'es'], [EX, 'ex']]) {
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@eng.example.com`]);
+  await db.query(`update public.profiles set username = $2, display_name = $2 where id = $1`, [id, `e_${n}`]);
+}
+await db.query(`update public.user_privacy_settings set account_private = true where user_id = $1`, [EP]);
+await as(EF, () => db.query(`select public.follow_user($1)`, [EP]));
+await as(EP, () => db.query(`select public.respond_follow_request($1, true)`, [EF]));
+
+const EPOST = eu(10), EPOST2 = eu(11), PPOST = eu(12);
+for (const [pid, author] of [[EPOST, EA], [EPOST2, EA], [PPOST, EP]]) {
+  await db.query(`insert into public.posts (id, author_id, kind) values ($1, $2, 'photo')`, [pid, author]);
+}
+const eng = async (pid) => (await db.query('select like_count l, comment_count c, share_count s, save_count v from public.posts where id = $1', [pid])).rows[0];
+async function expectMsg(name, user, sql, params, message) {
+  try {
+    await as(user, () => db.query(sql, params));
+    report(false, name, `expected ${message}, but it succeeded`);
+  } catch (e) {
+    report(e.code === 'RC003' && e.message === message, name, `expected RC003 ${message}, got ${e.code} ${e.message}`);
+  }
+}
+
+// likes
+await expectValue('liking returns the new count', EB, `select public.like_post($1)`, [EPOST], 1);
+await expectValue('liking twice does not double count', EB, `select public.like_post($1)`, [EPOST], 1);
+await expectValue('a second person raises it', EC, `select public.like_post($1)`, [EPOST], 2);
+await expectValue('the post row carries the count', EA, `select like_count from public.posts where id = $1`, [EPOST], 2);
+await expectValue('post_engagement shows my like', EB, `select liked_by_me from public.post_engagement(array[$1::uuid])`, [EPOST], true);
+await expectValue('post_engagement shows no like for the author', EA, `select liked_by_me from public.post_engagement(array[$1::uuid])`, [EPOST], false);
+await expectValue('unliking lowers it', EB, `select public.unlike_post($1)`, [EPOST], 1);
+await expectValue('unliking twice is harmless', EB, `select public.unlike_post($1)`, [EPOST], 1);
+await expectMsg('liking a missing post is refused', EB, `select public.like_post(gen_random_uuid())`, [], 'post_not_found');
+await expectError('likes cannot be written directly', EB, `insert into public.post_likes (post_id, user_id) values ($1, $2)`, [EPOST, EB], '42501');
+await expectRows('you only read your own likes', EB, `select * from public.post_likes`, [], 0);
+await expectRows('your own like is readable', EC, `select * from public.post_likes`, [], 1);
+await expectError('anon cannot like', null, `select public.like_post($1)`, [EPOST], '42501');
+
+// saves
+await as(EB, () => db.query(`select public.save_post($1)`, [EPOST]));
+await as(EB, () => db.query(`select public.save_post($1)`, [EPOST]));
+await expectValue('saving counts once', EA, `select save_count from public.posts where id = $1`, [EPOST], 1);
+await expectValue('post_engagement shows my save', EB, `select saved_by_me from public.post_engagement(array[$1::uuid])`, [EPOST], true);
+await expectRows("the author cannot see who saved", EA, `select * from public.post_saves`, [], 0);
+await as(EB, () => db.query(`select public.unsave_post($1)`, [EPOST]));
+await expectValue('unsaving lowers it', EA, `select save_count from public.posts where id = $1`, [EPOST], 0);
+await expectMsg('saving a missing post is refused', EB, `select public.save_post(gen_random_uuid())`, [], 'post_not_found');
+
+// shares
+await expectValue('sharing returns the count', EB, `select public.share_post($1)`, [EPOST], 1);
+await expectValue('each share counts', EB, `select public.share_post($1)`, [EPOST], 2);
+await expectRows('shares are not readable', EB, `select * from public.post_shares`, [], 0);
+
+// comments
+const c1 = await one(EB, `select public.add_comment($1, '  Nice one!  ')`, [EPOST]);
+await expectValue('a comment is stored trimmed', EA, `select body from public.comments where id = $1`, [c1], 'Nice one!');
+await expectValue('the post counts comments', EA, `select comment_count from public.posts where id = $1`, [EPOST], 1);
+await expectMsg('an empty comment is refused', EB, `select public.add_comment($1, '   ')`, [EPOST], 'invalid_body');
+await expectMsg('a too long comment is refused', EB, `select public.add_comment($1, $2)`, [EPOST, 'x'.repeat(1001)], 'invalid_body');
+await expectError('comments cannot be written directly', EB, `insert into public.comments (post_id, author_id, body) values ($1, $2, 'x')`, [EPOST, EB], '42501');
+const r1 = await one(EC, `select public.add_comment($1, 'Agreed', $2)`, [EPOST, c1]);
+await expectValue('a reply raises the parent reply count', EA, `select reply_count from public.comments where id = $1`, [c1], 1);
+await expectValue('replies count towards the post', EA, `select comment_count from public.posts where id = $1`, [EPOST], 2);
+await expectMsg('a reply to a reply is refused', EB, `select public.add_comment($1, 'deep', $2)`, [EPOST, r1], 'invalid_parent');
+await expectMsg('a parent from another post is refused', EB, `select public.add_comment($1, 'wrong', $2)`, [EPOST2, c1], 'invalid_parent');
+await expectMsg('a missing parent is refused', EB, `select public.add_comment($1, 'wrong', gen_random_uuid())`, [EPOST], 'invalid_parent');
+
+const c2 = await one(EC, `select public.add_comment($1, 'Second')`, [EPOST]);
+await db.query(`update public.comments set created_at = now() + interval '1 minute' where id = $1`, [c2]);
+{
+  const rows = await rpc(EA, `select * from public.list_comments($1)`, [EPOST]);
+  report(rows.length === 2 && rows[0].id === c2 && rows[1].id === c1, 'top-level comments list newest first, without replies');
+  report(rows[1].reply_count === 1 && rows[1].username === 'e_eb', 'rows carry reply count and author');
+}
+{
+  const first = await rpc(EA, `select * from public.list_comments($1, null, 1)`, [EPOST]);
+  const next = await rpc(EA, `select * from public.list_comments($1, null, 1, $2, $3)`, [EPOST, first[0].created_at, first[0].id]);
+  report(first.length === 1 && next.length === 1 && next[0].id === c1, 'keyset paging continues after the cursor');
+}
+await expectRows('replies list under their parent', EA, `select * from public.list_comments('${EPOST}', '${c1}')`, [], 1);
+
+// comment likes
+await expectValue('liking a comment returns the count', EC, `select public.like_comment($1)`, [c1], 1);
+await expectValue('liking a comment twice is idempotent', EC, `select public.like_comment($1)`, [c1], 1);
+await expectValue('the list shows my comment like', EC, `select liked_by_me from public.list_comments($1) where id = $2`, [EPOST, c1], true);
+await expectValue('the list shows others no like', EB, `select liked_by_me from public.list_comments($1) where id = $2`, [EPOST, c1], false);
+await expectValue('unliking a comment lowers it', EC, `select public.unlike_comment($1)`, [c1], 0);
+await expectMsg('liking a missing comment is refused', EC, `select public.like_comment(gen_random_uuid())`, [], 'comment_not_found');
+
+// deleting comments
+await as(ES, () => db.query(`select public.delete_comment($1)`, [c2]));
+await expectRows("a stranger cannot delete someone's comment", EA, `select id from public.comments where id = '${c2}'`, [], 1);
+await as(EA, () => db.query(`select public.delete_comment($1)`, [c2]));
+await expectRows("the post's author can delete a comment", EA, `select id from public.comments where id = '${c2}'`, [], 0);
+await as(EB, () => db.query(`select public.delete_comment($1)`, [c1]));
+await expectRows('deleting a comment removes its replies', EA, `select id from public.comments where post_id = '${EPOST}'`, [], 0);
+{
+  const c = await eng(EPOST);
+  report(c.c === 0 && c.l === 1 && c.s === 2, 'counters follow deletes and keep the rest', JSON.stringify(c));
+}
+
+// private account
+await expectMsg("a stranger cannot like a private account's post", ES, `select public.like_post($1)`, [PPOST], 'post_not_found');
+await expectMsg('a stranger cannot comment', ES, `select public.add_comment($1, 'hi')`, [PPOST], 'post_not_found');
+await expectMsg('a stranger cannot save', ES, `select public.save_post($1)`, [PPOST], 'post_not_found');
+await expectMsg('a stranger cannot share', ES, `select public.share_post($1)`, [PPOST], 'post_not_found');
+await expectRows('a stranger gets no engagement rows', ES, `select * from public.post_engagement(array['${PPOST}'::uuid])`, [], 0);
+await expectValue('a follower can like', EF, `select public.like_post($1)`, [PPOST], 1);
+const pc = await one(EF, `select public.add_comment($1, 'From a follower')`, [PPOST]);
+await expectRows('the owner sees the follower comment', EP, `select * from public.list_comments('${PPOST}')`, [], 1);
+await expectRows('a stranger lists no comments', ES, `select * from public.list_comments('${PPOST}')`, [], 0);
+await expectRows('a stranger cannot read comment rows', ES, `select * from public.comments where post_id = '${PPOST}'`, [], 0);
+await expectMsg('a stranger cannot like a comment there', ES, `select public.like_comment($1)`, [pc], 'comment_not_found');
+await as(EF, () => db.query(`select public.unfollow_user($1)`, [EP]));
+await expectMsg('after unfollowing, liking is refused again', EF, `select public.like_post($1)`, [PPOST], 'post_not_found');
+await expectRows('after unfollowing, the comments are closed', EF, `select * from public.list_comments('${PPOST}')`, [], 0);
+
+// blocks
+const xc = await one(EX, `select public.add_comment($1, 'before the block')`, [EPOST2]);
+await expectRows('before blocking, the comment is listed', EA, `select * from public.list_comments('${EPOST2}')`, [], 1);
+await as(EA, () => db.query(`select public.block_user($1)`, [EX]));
+await expectRows("a blocked person's comment is hidden from the blocker", EA, `select * from public.list_comments('${EPOST2}')`, [], 0);
+await expectRows('other people still see that comment', EB, `select * from public.list_comments('${EPOST2}')`, [], 1);
+await expectMsg('a blocked person cannot like', EX, `select public.like_post($1)`, [EPOST2], 'post_not_found');
+await expectMsg('a blocked person cannot comment', EX, `select public.add_comment($1, 'again')`, [EPOST2], 'post_not_found');
+await expectRows('a blocked person lists nothing', EX, `select * from public.list_comments('${EPOST2}')`, [], 0);
+
+// cascades
+await as(EB, () => db.query(`select public.like_post($1)`, [EPOST2]));
+await db.query(`delete from auth.users where id = $1`, [EB]);
+await expectValue("deleting an account removes its likes from the count", EA, `select like_count from public.posts where id = $1`, [EPOST2], 0);
+await db.query(`delete from public.posts where id = $1`, [EPOST]);
+await expectValue('deleting a post removes its comments', EA, `select count(*)::text from public.comments where post_id = '${EPOST}'`, [], '0');
+
 console.log(`\n${passes} passed, ${failures} failed`);
 await db.close();
 process.exit(failures === 0 ? 0 : 1);
