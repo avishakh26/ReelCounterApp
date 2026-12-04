@@ -604,6 +604,146 @@ await expectValue("blocked users can't view the blocker's content", FAN, `select
 await db.query(`delete from auth.users where id = $1`, [FAN]);
 await expectValue('deleting a follower updates counters', PRV, `select follower_count::text from public.profiles where id = '${PRV}'`, [], '1');
 
+// ── Posts, media and storage ──────────────────────────────────────────
+console.log('\nposts and media');
+const AUTH = '00000000-0000-4000-8000-00000f0120a1';   // public author
+const PRIV = '00000000-0000-4000-8000-00000f0120a2';   // private author
+const FOL = '00000000-0000-4000-8000-00000f0120a3';    // accepted follower of PRIV
+const STR = '00000000-0000-4000-8000-00000f0120a4';    // stranger
+const BAD = '00000000-0000-4000-8000-00000f0120a5';    // blocked by AUTH
+for (const [id, n] of [[AUTH, 'author'], [PRIV, 'private'], [FOL, 'follower'], [STR, 'stranger'], [BAD, 'blocked']]) {
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@posts.example.com`]);
+  await db.query(`update public.profiles set username = $2, display_name = $2 where id = $1`, [id, `p_${n}`]);
+}
+await db.query(`update public.user_privacy_settings set account_private = true where user_id = $1`, [PRIV]);
+await as(FOL, () => db.query(`select public.follow_user($1)`, [PRIV]));
+await as(PRIV, () => db.query(`select public.respond_follow_request($1, true)`, [FOL]));
+await as(AUTH, () => db.query(`select public.block_user($1)`, [BAD]));
+
+const uid = (n) => `00000000-0000-4000-8000-00000f0130${String(n).padStart(2, '0')}`;
+const upload = (user, path) => as(user, () => db.query(`insert into storage.objects (bucket_id, name) values ('posts', $1)`, [path]));
+const img = (path, extra = {}) => ({ path, type: 'image', width: 1080, height: 1350, size_bytes: 250000, ...extra });
+const vid = (path, ms = 20000) => ({ path, type: 'video', width: 1080, height: 1920, duration_ms: ms, size_bytes: 5000000, thumbnail_path: path.replace('.mp4', '.jpg') });
+const createPost = (user, id, kind, caption, media) =>
+  as(user, () => db.query(`select public.create_post($1, $2::public.post_kind, $3, null, $4::jsonb) as id`, [id, kind, caption, JSON.stringify(media)]));
+async function expectRpc(name, user, id, kind, caption, media, message) {
+  try {
+    await createPost(user, id, kind, caption, media);
+    report(false, name, `expected ${message}, but it succeeded`);
+  } catch (e) {
+    report(e.code === 'RC003' && e.message === message, name, `expected RC003 ${message}, got ${e.code} ${e.message}`);
+  }
+}
+const profileCounts = async (id) =>
+  (await db.query('select post_count p, reel_count r from public.profiles where id = $1', [id])).rows[0];
+
+// publishing a photo post with two images and hashtags
+const P1 = uid(1);
+await upload(AUTH, `${AUTH}/${P1}/1.jpg`);
+await upload(AUTH, `${AUTH}/${P1}/2.jpg`);
+await createPost(AUTH, P1, 'photo', 'Sunset #Sunset #beach #sunset', [img(`${AUTH}/${P1}/1.jpg`), img(`${AUTH}/${P1}/2.jpg`)]);
+await expectValue('the post is saved', AUTH, `select kind::text from public.posts where id = '${P1}'`, [], 'photo');
+await expectValue('media keep their order', AUTH, `select string_agg(position::text, ',' order by position) from public.post_media where post_id = '${P1}'`, [], '0,1');
+await expectValue('hashtags are parsed, lower-cased and de-duplicated', AUTH,
+  `select string_agg(h.tag, ',' order by h.tag) from public.post_hashtags ph join public.hashtags h on h.id = ph.hashtag_id where ph.post_id = '${P1}'`, [], 'beach,sunset');
+{
+  const c = await profileCounts(AUTH);
+  report(c.p === 1 && c.r === 0, 'the profile post count goes up');
+}
+
+// validation
+await expectRpc('files that were never uploaded are refused', AUTH, uid(2), 'photo', 'x', [img(`${AUTH}/${uid(2)}/1.jpg`)], 'upload_missing');
+await upload(AUTH, `${AUTH}/${uid(3)}/1.jpg`);
+await expectRpc("a path for a different post id is refused", AUTH, uid(4), 'photo', 'x', [img(`${AUTH}/${uid(3)}/1.jpg`)], 'invalid_media');
+await upload(STR, `${STR}/${uid(5)}/1.jpg`);
+await expectRpc("someone else's folder is refused", AUTH, uid(5), 'photo', 'x', [img(`${STR}/${uid(5)}/1.jpg`)], 'invalid_media');
+await expectRpc('path tricks are refused', AUTH, uid(6), 'photo', 'x', [img(`${AUTH}/${uid(6)}/../x.jpg`)], 'invalid_media');
+await expectRpc('no media is refused', AUTH, uid(7), 'photo', 'x', [], 'invalid_media');
+await expectRpc('more than 10 files are refused', AUTH, uid(8), 'photo', 'x', Array.from({ length: 11 }, (_, i) => img(`${AUTH}/${uid(8)}/${i}.jpg`)), 'invalid_media');
+await upload(AUTH, `${AUTH}/${uid(9)}/1.jpg`);
+await upload(AUTH, `${AUTH}/${uid(9)}/2.mp4`);
+await expectRpc('a photo post cannot hold a video', AUTH, uid(9), 'photo', 'x', [img(`${AUTH}/${uid(9)}/1.jpg`), vid(`${AUTH}/${uid(9)}/2.mp4`)], 'invalid_kind');
+await expectRpc('a reel cannot be an image', AUTH, uid(9), 'reel', 'x', [img(`${AUTH}/${uid(9)}/1.jpg`)], 'invalid_kind');
+await upload(AUTH, `${AUTH}/${uid(10)}/a.mp4`);
+await upload(AUTH, `${AUTH}/${uid(10)}/b.mp4`);
+await expectRpc('a video post holds exactly one video', AUTH, uid(10), 'video', 'x', [vid(`${AUTH}/${uid(10)}/a.mp4`), vid(`${AUTH}/${uid(10)}/b.mp4`)], 'invalid_kind');
+await expectRpc('a reel over 90 seconds is refused', AUTH, uid(10), 'reel', 'x', [vid(`${AUTH}/${uid(10)}/a.mp4`, 91000)], 'too_long');
+await expectRpc('captions over 2200 characters are refused', AUTH, uid(10), 'video', 'a'.repeat(2201), [vid(`${AUTH}/${uid(10)}/a.mp4`)], 'too_long');
+await expectError('signed-out callers cannot publish', null,
+  `select public.create_post($1, 'photo', 'x', null, '[]'::jsonb)`, [uid(11)], '42501');
+await expectError('posts cannot be inserted directly', AUTH,
+  `insert into public.posts (author_id, kind) values ($1, 'photo')`, [AUTH], '42501');
+await expectError('posts cannot be edited directly', AUTH, `update public.posts set caption = 'hacked' where id = '${P1}'`, [], '42501');
+await expectError('media cannot be inserted directly', AUTH,
+  `insert into public.post_media (post_id, position, media_type, storage_path, size_bytes) values ('${P1}', 5, 'image', 'x/y/z.jpg', 1)`, [], '42501');
+
+// a video post and a reel
+const P2 = uid(12), P3 = uid(13);
+await upload(AUTH, `${AUTH}/${P2}/v.mp4`);
+await upload(AUTH, `${AUTH}/${P3}/r.mp4`);
+await createPost(AUTH, P2, 'video', 'A video', [vid(`${AUTH}/${P2}/v.mp4`)]);
+await createPost(AUTH, P3, 'reel', 'A reel #dance', [vid(`${AUTH}/${P3}/r.mp4`, 45000)]);
+{
+  const c = await profileCounts(AUTH);
+  report(c.p === 2 && c.r === 1, 'reels count separately from posts');
+}
+await expectError('the same post id cannot be published twice', AUTH, `select public.create_post($1, 'video', 'x', null, $2::jsonb)`, [P2, JSON.stringify([vid(`${AUTH}/${P2}/v.mp4`)])], '23505');
+
+// a private author's post
+const P4 = uid(14);
+await upload(PRIV, `${PRIV}/${P4}/1.jpg`);
+await createPost(PRIV, P4, 'photo', 'Only for followers', [img(`${PRIV}/${P4}/1.jpg`)]);
+
+// visibility
+await expectRows('the author sees their posts', AUTH, `select id from public.posts where author_id = '${AUTH}'`, [], 3);
+await expectRows("a stranger sees a public account's posts", STR, `select id from public.posts where author_id = '${AUTH}'`, [], 3);
+await expectRows("a stranger sees a public post's media", STR, `select id from public.post_media where post_id = '${P1}'`, [], 2);
+await expectRows("a stranger sees a public post's hashtags", STR, `select post_id from public.post_hashtags where post_id = '${P1}'`, [], 2);
+await expectRows("a stranger can't see a private account's post", STR, `select id from public.posts where id = '${P4}'`, [], 0);
+await expectRows("a stranger can't see a private post's media", STR, `select id from public.post_media where post_id = '${P4}'`, [], 0);
+await expectRows('an accepted follower sees the private post', FOL, `select id from public.posts where id = '${P4}'`, [], 1);
+await expectRows('the private author sees their own post', PRIV, `select id from public.posts where id = '${P4}'`, [], 1);
+await expectRows("a blocked user can't see the blocker's posts", BAD, `select id from public.posts where author_id = '${AUTH}'`, [], 0);
+await expectError('anon cannot read posts', null, 'select id from public.posts', [], '42501');
+await expectRows('hashtag names are readable by anyone signed in', STR, `select tag from public.hashtags where tag = 'beach'`, [], 1);
+
+// storage reads follow visibility
+await expectRows("a stranger can read a public author's files", STR, `select id from storage.objects where bucket_id = 'posts' and name = '${AUTH}/${P1}/1.jpg'`, [], 1);
+await expectRows("a stranger can't read a private author's files", STR, `select id from storage.objects where bucket_id = 'posts' and name = '${PRIV}/${P4}/1.jpg'`, [], 0);
+await expectRows('a follower can read them', FOL, `select id from storage.objects where bucket_id = 'posts' and name = '${PRIV}/${P4}/1.jpg'`, [], 1);
+await expectRows("a blocked user can't read the blocker's files", BAD, `select id from storage.objects where bucket_id = 'posts' and name = '${AUTH}/${P1}/1.jpg'`, [], 0);
+await expectError("uploads into someone else's folder are denied", STR,
+  `insert into storage.objects (bucket_id, name) values ('posts', $1)`, [`${AUTH}/${uid(20)}/x.jpg`], '42501');
+await expectRows("others can't delete your files", STR, `delete from storage.objects where bucket_id = 'posts' and name = '${AUTH}/${P1}/1.jpg' returning id`, [], 0);
+
+// editing
+await expectValue('the author can edit the caption', AUTH, `select public.update_post($1, 'Edited #newtag', 'Dhaka')`, [P1], 'updated');
+await expectValue('and the hashtags follow the new caption', AUTH,
+  `select string_agg(h.tag, ',') from public.post_hashtags ph join public.hashtags h on h.id = ph.hashtag_id where ph.post_id = '${P1}'`, [], 'newtag');
+await expectValue('the location is saved', AUTH, `select location from public.posts where id = '${P1}'`, [], 'Dhaka');
+await expectValue("others can't edit your post", STR, `select public.update_post($1, 'hacked', null)`, [P1], 'not_found');
+await expectError('an edited caption is length checked', AUTH, `select public.update_post($1, $2, null)`, [P1, 'a'.repeat(2201)], 'RC003');
+
+// deleting
+await expectRows("others can't delete your post", STR, `select * from public.delete_post('${P1}')`, [], 0);
+{
+  const rows = (await as(AUTH, () => db.query(`select * from public.delete_post($1)`, [P2]))).rows;
+  report(rows.length === 2 && rows.some((r) => r.delete_post.endsWith('v.mp4')) && rows.some((r) => r.delete_post.endsWith('v.jpg')),
+    'deleting returns the files to remove (video and thumbnail)');
+}
+await expectRows('the deleted post is gone', AUTH, `select id from public.posts where id = '${P2}'`, [], 0);
+await expectValue('its media rows are gone too', AUTH, `select count(*)::text from public.post_media where post_id = '${P2}'`, [], '0');
+{
+  await as(AUTH, () => db.query(`select * from public.delete_post($1)`, [P3]));
+  const c = await profileCounts(AUTH);
+  report(c.p === 1 && c.r === 0, 'deleting updates post and reel counts');
+}
+await expectRows('deleting a post that does not exist returns nothing', AUTH, `select * from public.delete_post(gen_random_uuid())`, [], 0);
+
+// account deletion removes everything
+await db.query(`delete from auth.users where id = $1`, [PRIV]);
+await expectValue("deleting an account removes its posts", AUTH, `select count(*)::text from public.posts where author_id = '${PRIV}'`, [], '0');
+
 console.log(`\n${passes} passed, ${failures} failed`);
 await db.close();
 process.exit(failures === 0 ? 0 : 1);
