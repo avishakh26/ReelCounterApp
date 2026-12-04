@@ -32,6 +32,7 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.minutes
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -85,7 +86,10 @@ internal abstract class NetworkModule {
                 }
                 install(Postgrest)
                 install(Realtime)
-                install(Storage)
+                install(Storage) {
+                    // Videos can be 100 MB; the default 2 minutes is too short on a slow connection.
+                    transferTimeout = 15.minutes
+                }
             }
         }
     }

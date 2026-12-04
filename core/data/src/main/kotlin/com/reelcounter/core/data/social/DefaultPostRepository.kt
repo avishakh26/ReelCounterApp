@@ -64,6 +64,9 @@ internal class DefaultPostRepository @Inject constructor(
             val media = prepared.mapIndexed { index, file ->
                 send(PublishState.Uploading(index, total, finished.toFloat() / totalBytes))
                 val path = "$userId/$id/$index.${file.extension}"
+                // Registered first: if the connection drops after the server stored the file but before we
+                // hear back, the clean-up must still remove it.
+                uploaded += path
                 var lastReported = -1f
                 remote.upload(path, file.sizeBytes, file.mimeType, file.open) { sent ->
                     val fraction = (finished + sent).toFloat() / totalBytes
@@ -73,13 +76,12 @@ internal class DefaultPostRepository @Inject constructor(
                         trySend(PublishState.Uploading(index, total, fraction.coerceAtMost(1f)))
                     }
                 }
-                uploaded += path
                 finished += file.sizeBytes
 
                 val thumbPath = file.thumbnail?.let { bytes ->
                     "$userId/$id/${index}_thumb.jpg".also {
-                        remote.uploadBytes(it, bytes, "image/jpeg")
                         uploaded += it
+                        remote.uploadBytes(it, bytes, "image/jpeg")
                         finished += bytes.size
                     }
                 }

@@ -144,14 +144,15 @@ class DefaultPostRepositoryTest {
     }
 
     @Test
-    fun `a failed upload removes the files already uploaded`() = runTest {
+    fun `a failed upload removes the files already uploaded and the one in flight`() = runTest {
         remote.failUploadAt = 1
         remote.failure = RemoteException(RemoteException.Kind.Network)
 
         val states = photo("a", "b").run()
 
         assertEquals(PublishState.Failed(PostError.Network), states.last())
-        assertEquals(listOf("me/post1/0.jpg"), remote.removed)
+        // The second file may have reached the server even though the call failed, so it is removed too.
+        assertEquals(listOf("me/post1/0.jpg", "me/post1/1.jpg"), remote.removed)
         assertTrue(remote.created.isEmpty())
     }
 
