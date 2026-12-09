@@ -39,3 +39,7 @@ docs/                Architecture and phase deliverables
 ```
 
 More detail: [docs/phase-2/README.md](docs/phase-2/README.md).
+
+## Contributing
+
+Issues and pull requests are welcome. Please run the build and test command above before opening a PR.
