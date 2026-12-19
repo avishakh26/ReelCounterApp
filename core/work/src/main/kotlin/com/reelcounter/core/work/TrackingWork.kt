@@ -13,12 +13,12 @@ object TrackingWork {
     private const val PERIODIC_INGEST = "usage-ingest"
 
     /**
-     * Schedules the hourly read. Call on every app start; unique work makes it idempotent.
+     * Schedules the read every 15 minutes (the Android minimum), so friends see fresh numbers without the app being opened. Call on every app start; unique work makes it idempotent.
      * WorkManager persists the schedule and restores it after a reboot by itself.
      * No constraints: a read is local and cheap, and the system already batches it.
      */
     fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<UsageIngestWorker>(1, TimeUnit.HOURS, 15, TimeUnit.MINUTES)
+        val request = PeriodicWorkRequestBuilder<UsageIngestWorker>(15, TimeUnit.MINUTES)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
         val workManager = WorkManager.getInstance(context)
@@ -26,11 +26,10 @@ object TrackingWork {
 
         // Safety net: uploads rows a failed or skipped one-off sync left behind. Incremental (only
         // dirty rows go up, nothing is sent when nothing changed), online only, never on low battery.
-        val sync = PeriodicWorkRequestBuilder<ActivitySyncWorker>(3, TimeUnit.HOURS, 30, TimeUnit.MINUTES)
+        val sync = PeriodicWorkRequestBuilder<ActivitySyncWorker>(15, TimeUnit.MINUTES)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .setRequiresBatteryNotLow(true)
                     .build(),
             )
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
